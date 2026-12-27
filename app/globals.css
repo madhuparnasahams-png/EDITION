@@ -26,7 +26,7 @@
 
 @layer base {
   /* Bigger type on desktop. Everything sized in rem scales with this. */
-  html { font-size: 16px; }
+  html { font-size: 16px; scrollbar-gutter: stable; }
   @media (min-width: 1024px) { html { font-size: 18px; } }
   @media (min-width: 1536px) { html { font-size: 20px; } }
 
@@ -147,3 +147,9 @@ b, strong, th, h1, h2, h3, h4, h5, h6 {
 .ed-rich h2:first-child, .ed-rich h3:first-child { margin-top: 0; }
 .ed-rich a { text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; }
 .ed-rich b { font-weight: 700; }
+
+/* Home cover slider: the current dot fills up before moving on. */
+@keyframes ed-dot-fill { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+.ed-dot-fill { animation-name: ed-dot-fill; animation-timing-function: linear; animation-fill-mode: both; }
+/* No automatic sliding for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) { .ed-dot-fill { animation: none; } }

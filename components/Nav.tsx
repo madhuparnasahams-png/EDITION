@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { authHref } from '@/lib/authLinks';
 import { useEffect, useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { Menu, Search, Mail, X } from '@/components/Icons';
@@ -17,6 +18,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
   const { isSignedIn } = useUser();
   const { signOut } = useClerk();
   const router = useRouter();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   // Our own Prisma username, not Clerk's - the two can diverge when the
   // webhook had to de-duplicate a username on signup, and /c/[username]
@@ -45,18 +47,28 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
     };
   }, [isSignedIn]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   return (
     <>
       <nav className="border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-black z-50">
-        <div className="px-4 py-4 grid grid-cols-3 items-center">
+        <div className="relative px-4 py-4 grid grid-cols-3 items-center">
           {/* Hamburger */}
           <div className="flex justify-start">
             <button
-              onClick={() => setMenuOpen(true)}
-              aria-label="Menu"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label={menuOpen ? 'Close menu' : 'Menu'}
+              aria-expanded={menuOpen}
               className="bg-transparent border-none cursor-pointer p-0 text-black dark:text-white"
             >
-              <Menu size={22} strokeWidth={1.8} />
+              {menuOpen ? <X size={22} strokeWidth={1.8} /> : <Menu size={22} strokeWidth={1.8} />}
             </button>
           </div>
 
@@ -84,28 +96,21 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
               <Search size={20} strokeWidth={1.8} />
             </Link>
           </div>
-        </div>
 
-        {/* Optional second row - controlled by the parent page. Sliding
-            underline (SlidingTabs) shows which tab is active - no color
-            distinction needed since the label color stays the same. */}
-        {tabs && tabs.length > 0 && (
-          <div className="border-t border-gray-200 dark:border-gray-800">
-            <SlidingTabs tabs={tabs} activeTab={activeTab || tabs[0]} onChange={(t) => onTabChange?.(t)} />
-          </div>
-        )}
-      </nav>
-
-      {/* Hamburger Menu Overlay */}
-      {menuOpen && (
-        <div className="fixed inset-0 bg-white dark:bg-black z-[60] overflow-y-auto animate-fade-in">
-          <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-800">
-            <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="bg-transparent border-none cursor-pointer text-black dark:text-white p-0">
-              <X size={24} strokeWidth={1.8} />
-            </button>
-            <div className="text-2xl font-bold text-black dark:text-white">Edition</div>
-            <div className="w-6" />
-          </div>
+          {/* Slide-out menu. It hangs below the header, so the logo and the menu
+              button never move however quickly the menu is opened and closed. */}
+          <div
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+            className={`absolute left-0 top-full w-full h-[calc(100dvh-100%)] bg-black/30 transition-[opacity,visibility] duration-300 ${
+              menuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'
+            }`}
+          />
+          <div
+            className={`absolute left-0 top-full z-[60] w-full sm:w-80 h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain bg-white dark:bg-black border-t sm:border-r border-gray-200 dark:border-gray-800 transition-[translate,visibility] duration-300 ease-in-out ${
+              menuOpen ? 'translate-x-0 visible' : '-translate-x-full invisible'
+            }`}
+          >
           <ul className="list-none">
             {[
               { label: 'Home', href: '/' },
@@ -128,8 +133,8 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
               // visitors (was previously a mislabeled "Spread (Profile)"
               // link pointing at /sign-in).
               ...(isSignedIn ? [{ label: 'Sign Out', href: null }] : [
-                { label: 'Sign In', href: '/sign-in' },
-                { label: 'Sign Up', href: '/sign-up' },
+                { label: 'Sign In', href: authHref('sign-in', pathname) },
+                { label: 'Sign Up', href: authHref('sign-up', pathname) },
               ]),
             ].map((item, i) =>
               item.label === 'gap' ? (
@@ -155,8 +160,19 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
               )
             )}
           </ul>
+          </div>
         </div>
-      )}
+
+        {/* Optional second row - controlled by the parent page. Sliding
+            underline (SlidingTabs) shows which tab is active - no color
+            distinction needed since the label color stays the same. */}
+        {tabs && tabs.length > 0 && (
+          <div className="border-t border-gray-200 dark:border-gray-800">
+            <SlidingTabs tabs={tabs} activeTab={activeTab || tabs[0]} onChange={(t) => onTabChange?.(t)} />
+          </div>
+        )}
+      </nav>
+
     </>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import SignInPrompt from '@/components/SignInPrompt';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
@@ -89,7 +90,7 @@ export default function CreateIssue() {
         <p className="text-sm mb-6">A collection of articles and AV.</p>
 
         {!isSignedIn ? (
-          <p>Sign in to create.</p>
+          <SignInPrompt message="Sign in to start an issue." />
         ) : (
           <div className="flex flex-col gap-6">
             <div>

@@ -1,5 +1,6 @@
 'use client';
 
+import SignInPrompt from '@/components/SignInPrompt';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
@@ -31,7 +32,7 @@ export default function InboxPage() {
     return (
       <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white">
         <Nav />
-        <p className="text-center py-12">Sign in to see your Inbox.</p>
+        <SignInPrompt message="Sign in to see your Inbox." />
       </div>
     );
   }

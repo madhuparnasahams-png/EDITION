@@ -6,11 +6,12 @@ export const FORMS = [
   'Criticism', 'Photo Essay', 'Comics', 'Podcast', 'Video', 'Music',
 ];
 
+// Edition's niches. These are the tiles on Discovery and the suggested tags
+// when writing. No commas in names: search uses commas to separate tags.
 export const SUBJECTS = [
-  'Art & Illustration', 'Photography', 'Design', 'Fashion & Beauty', 'Film & TV',
-  'Books & Literature', 'Travel', 'Food & Drink', 'Technology', 'Science',
-  'Nature & Climate', 'History', 'Culture', 'Philosophy', 'Health & Wellness',
-  'Education', 'Humour', 'Sports', 'Games', 'Business',
+  'Fashion & Styling', 'Writing & Literature', 'Psychology', 'Neuroscience',
+  'Mindset & Growth', 'Personal Finance', 'Marketing', 'Branding',
+  'Entertainment Industry', 'Reviews & Debriefs',
 ];
 
 export const ALL_TAGS = [...FORMS, ...SUBJECTS];

@@ -41,7 +41,7 @@ export default function CommPostContent({ post, textClassName = 'text-sm leading
           [content removed by author]
         </div>
       ) : null}
-      <p className={textClassName} dangerouslySetInnerHTML={{ __html: renderTextWithMentions(post.text) }} />
+      <p className={`whitespace-pre-wrap break-words ${textClassName}`} dangerouslySetInnerHTML={{ __html: renderTextWithMentions(post.text) }} />
     </>
   );
 }

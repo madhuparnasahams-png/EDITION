@@ -1,5 +1,6 @@
 'use client';
 
+import SignInPrompt from '@/components/SignInPrompt';
 import { useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import BlockEditor from "@/components/BlockEditor";
 import ImageCropper from "@/components/ImageCropper";
 import Nav from "@/components/Nav";
 import TagInput from "@/components/TagInput";
+import { SUBJECTS } from "@/lib/tags";
 import { compressImage } from "@/lib/imageCompression";
 import { isAllowedEmbedUrl, isVideoEmbed, toEmbedUrl, EMBED_IFRAME_SANDBOX } from "@/lib/embed";
 import { SUGGESTED_RED_TAGS } from "@/lib/redTags";
@@ -321,7 +323,7 @@ function DashboardInner() {
   if (!isSignedIn) {
     return (
       <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white flex items-center justify-center">
-        <p>Please sign in to access the dashboard.</p>
+        <SignInPrompt message="Sign in to start writing." />
       </div>
     );
   }
@@ -535,7 +537,7 @@ function DashboardInner() {
         <p className="text-xs text-black dark:text-white mb-3">
           Helps readers find this on Discovery. Type anything and press Enter. Tags are not shown on the piece itself.
         </p>
-        <TagInput value={selectedTags} onChange={setSelectedTags} max={MAX_TAGS} maxLength={MAX_TAG_LENGTH} />
+        <TagInput value={selectedTags} onChange={setSelectedTags} suggestions={SUBJECTS} max={MAX_TAGS} maxLength={MAX_TAG_LENGTH} />
       </div>
 
       {/* Red Tags (content warnings) */}

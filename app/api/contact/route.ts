@@ -9,7 +9,7 @@ const RATE_LIMIT_MAX = 3;
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, message } = await request.json();
+    const { name, email, message, topic } = await request.json();
 
     if (!name?.trim() || !email?.trim() || !message?.trim()) {
       return NextResponse.json({ error: 'Name, email, and message are required' }, { status: 400 });
@@ -39,8 +39,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const safeTopic = ['general', 'grievance', 'appeal'].includes(topic) ? topic : 'general';
+
     const entry = await prisma.contactMessage.create({
-      data: { name: name.trim(), email: email.trim(), message: message.trim() },
+      data: { name: name.trim(), email: email.trim(), message: message.trim(), topic: safeTopic },
     });
 
     return NextResponse.json({ success: true, id: entry.id }, { status: 201 });

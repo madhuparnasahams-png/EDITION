@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Nav from '@/components/Nav';
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [form, setForm] = useState({ topic: 'general', name: '', email: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -22,7 +22,7 @@ export default function Contact() {
         throw new Error(err?.error || 'Failed to send');
       }
       setStatus('sent');
-      setForm({ name: '', email: '', message: '' });
+      setForm({ topic: 'general', name: '', email: '', message: '' });
     } catch (error) {
       console.error('Contact form error:', error);
       setErrorMessage(error instanceof Error ? error.message : 'Something went wrong. Try again.');
@@ -37,7 +37,7 @@ export default function Contact() {
       <main className="px-4 py-5 max-w-md mx-auto">
         <h1 className="text-2xl font-bold mb-1">Contact</h1>
         <p className="text-sm text-black dark:text-white mb-1">
-          Questions, feedback, or something broken? Tell us.
+          Questions, feedback, a grievance, or something broken? Tell us.
         </p>
         <p className="text-sm text-black dark:text-white mb-6">
           Or email us directly at{' '}
@@ -46,6 +46,19 @@ export default function Contact() {
           </a>
         </p>
 
+        <div className="border border-gray-200 dark:border-gray-800 p-4 mb-6 text-sm">
+          <p className="font-semibold">Grievance Officer: Madhuparna Saha</p>
+          <p>
+            Email:{' '}
+            <a href="mailto:edition.masthead@gmail.com" className="underline">
+              edition.masthead@gmail.com
+            </a>
+          </p>
+          <p className="mt-1 opacity-70">
+            We acknowledge complaints within 24 hours and aim to resolve them within 7 days.
+          </p>
+        </div>
+
         {status === 'sent' ? (
           <div className="border border-gray-200 dark:border-gray-800 p-6 text-center">
             <p className="text-sm font-semibold mb-1">Message sent</p>
@@ -53,6 +66,27 @@ export default function Contact() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div>
+              <label className="block text-xs font-semibold mb-1.5" htmlFor="topic">
+                What is this about?
+              </label>
+              <select
+                id="topic"
+                value={form.topic}
+                onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                className="w-full px-4 py-3 border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-sm focus:outline-none focus:border-black dark:focus:border-white"
+              >
+                <option value="general">General question or feedback</option>
+                <option value="grievance">Grievance or complaint</option>
+                <option value="appeal">Appeal a takedown or account hold</option>
+              </select>
+              {form.topic !== 'general' && (
+                <p className="text-xs mt-1.5 opacity-70">
+                  Include the link to the piece, comment or profile, and tell us what is wrong.
+                </p>
+              )}
+            </div>
+
             <div>
               <label className="block text-xs font-semibold mb-1.5" htmlFor="name">
                 Name

@@ -1,5 +1,7 @@
 'use client';
 
+import { useUser } from '@clerk/nextjs';
+import { goToSignUp } from '@/lib/authLinks';
 import { useState } from 'react';
 import Link from 'next/link';
 
@@ -22,16 +24,23 @@ function getReadableTextColor(hex: string): string {
   return luminance > 0.6 ? '#2c2c27' : '#f8f8f2';
 }
 
+const followedNow = new Set<string>();
+
 // A horizontally swipeable strip of creators to follow, meant to be
 // dropped into the middle of the mixed feed rather than pinned to one
 // spot - discovery mixed in alongside content, not a separate destination.
 export default function CreatorSuggestionCards({ creators }: { creators: SuggestedCreator[] }) {
-  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
+  const { isSignedIn } = useUser();
+  const [followingIds, setFollowingIds] = useState<Set<string>>(() => new Set(followedNow));
   const [pendingId, setPendingId] = useState<string | null>(null);
 
   if (creators.length === 0) return null;
 
   const follow = async (creatorId: string) => {
+    if (!isSignedIn) {
+      goToSignUp();
+      return;
+    }
     setPendingId(creatorId);
     setFollowingIds((prev) => new Set(prev).add(creatorId)); // optimistic
     try {
@@ -41,6 +50,7 @@ export default function CreatorSuggestionCards({ creators }: { creators: Suggest
         body: JSON.stringify({ creatorId }),
       });
       if (!res.ok) throw new Error('follow failed');
+      followedNow.add(creatorId);
     } catch (error) {
       console.error('Failed to follow:', error);
       setFollowingIds((prev) => {

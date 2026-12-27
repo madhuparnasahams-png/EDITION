@@ -1,3 +1,4 @@
+import { FEED_PAGE_SIZE } from '@/lib/feed';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 
 // Public (not per-viewer) data for server-rendered pages. These mirror what
@@ -174,7 +175,7 @@ export async function getAnonFeed(): Promise<any[]> {
         where: { ...visibleArticle, issueId: null, author: { hiddenByAdmin: false } },
         include: { author: publicAuthorSelect },
         orderBy: { publishedAt: 'desc' },
-        take: 30,
+        take: FEED_PAGE_SIZE,
       }),
       prisma.issue.findMany({
         where: { publishedAt: { not: null }, author: { hiddenByAdmin: false } },
@@ -183,7 +184,7 @@ export async function getAnonFeed(): Promise<any[]> {
           _count: { select: { articles: { where: visibleArticle } } },
         },
         orderBy: { publishedAt: 'desc' },
-        take: 15,
+        take: FEED_PAGE_SIZE,
       }),
     ]);
     const items = [
@@ -191,7 +192,7 @@ export async function getAnonFeed(): Promise<any[]> {
       ...issues.map(({ _count, ...issue }) => ({ kind: 'issue' as const, sortDate: issue.publishedAt!, data: { ...issue, itemCount: _count.articles } })),
     ]
       .sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime())
-      .slice(0, 40)
+      .slice(0, FEED_PAGE_SIZE)
       .map(({ sortDate, ...item }) => item);
     return plain(items);
   } catch (error) {

@@ -1,7 +1,8 @@
 'use client';
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { FEED_PAGE_SIZE } from "@/lib/feed";
 import { useUser } from "@clerk/nextjs";
 import CommPostContent from '@/components/CommPostContent';
 import Nav from "@/components/Nav";
@@ -17,6 +18,22 @@ type TabType = (typeof TABS)[number];
 // interval reads as organic once actual content is between each one.
 const SUGGESTION_INTERVAL = 6;
 
+// Home as the reader left it. It lives only in memory, so moving around the app
+// keeps it exactly as it was and reloading the page fetches a fresh one.
+let snapshot: {
+  viewer: string;
+  activeTab: TabType;
+  featured: any[];
+  feed: any[];
+  hasMore: boolean;
+  suggested: any[];
+  continueReading: any[];
+  articles: any[];
+  tabArticlesLoaded: boolean;
+  issues: any[];
+  issuesLoaded: boolean;
+} | null = null;
+
 export default function Newsstand({
   initialFeatured = [],
   initialFeed = [],
@@ -24,20 +41,27 @@ export default function Newsstand({
   initialFeatured?: any[];
   initialFeed?: any[];
 }) {
-  const { isSignedIn } = useUser();
-  const [articles, setArticles] = useState<any[]>([]);
-  const [tabArticlesLoaded, setTabArticlesLoaded] = useState(false);
-  const [continueReading, setContinueReading] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<TabType>('Feed');
-  const [issues, setIssues] = useState<any[]>([]);
-  const [issuesLoaded, setIssuesLoaded] = useState(false);
+  const { isSignedIn, isLoaded, user } = useUser();
+  const viewer = isLoaded ? user?.id ?? 'anon' : null;
+  const [saved] = useState(() => snapshot);
+  const [articles, setArticles] = useState<any[]>(saved?.articles ?? []);
+  const [tabArticlesLoaded, setTabArticlesLoaded] = useState(saved?.tabArticlesLoaded ?? false);
+  const [continueReading, setContinueReading] = useState<any[]>(saved?.continueReading ?? []);
+  const [activeTab, setActiveTab] = useState<TabType>(saved?.activeTab ?? 'Feed');
+  const [issues, setIssues] = useState<any[]>(saved?.issues ?? []);
+  const [issuesLoaded, setIssuesLoaded] = useState(saved?.issuesLoaded ?? false);
 
   // The hero and the signed-out feed arrive already rendered from the server;
-  // the fetch below swaps in the signed-in reader's personalised version.
-  const [featuredItems, setFeaturedItems] = useState<any[]>(initialFeatured);
-  const [mixedFeed, setMixedFeed] = useState<any[]>(initialFeed);
-  const [mixedLoading, setMixedLoading] = useState(initialFeed.length === 0);
-  const [suggestedCreators, setSuggestedCreators] = useState<any[]>([]);
+  // the first fetch swaps in the signed-in reader's personalised version.
+  const [featuredItems, setFeaturedItems] = useState<any[]>(saved?.featured ?? initialFeatured);
+  const [mixedFeed, setMixedFeed] = useState<any[]>(saved?.feed ?? initialFeed);
+  const [mixedLoading, setMixedLoading] = useState(!saved && initialFeed.length === 0);
+  const [suggestedCreators, setSuggestedCreators] = useState<any[]>(saved?.suggested ?? []);
+  const [hasMore, setHasMore] = useState(saved?.hasMore ?? initialFeed.length >= FEED_PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [feedReady, setFeedReady] = useState(!!saved);
+  // Whose Home is on screen. Only a different reader (sign in or out) refetches.
+  const loadedFor = useRef<string | null>(saved?.viewer ?? null);
 
   // Articles/AV tabs - fetched lazily, same pattern as Issues, since Feed
   // (the default landing tab) doesn't need this list at all anymore.
@@ -57,22 +81,6 @@ export default function Newsstand({
   }, [activeTab, tabArticlesLoaded]);
 
   useEffect(() => {
-    if (!isSignedIn) {
-      setContinueReading([]);
-      return;
-    }
-    const fetchProgress = async () => {
-      try {
-        const response = await fetch('/api/reading-progress');
-        if (response.ok) setContinueReading(await response.json());
-      } catch (error) {
-        console.error('Failed to fetch reading progress:', error);
-      }
-    };
-    fetchProgress();
-  }, [isSignedIn]);
-
-  useEffect(() => {
     if (activeTab !== 'Issues' || issuesLoaded) return;
     const fetchIssues = async () => {
       try {
@@ -87,27 +95,81 @@ export default function Newsstand({
     fetchIssues();
   }, [activeTab, issuesLoaded]);
 
-  // Feed tab's own content - fetched once on mount since Feed is the
-  // default landing tab.
+  // Feed tab's own content - fetched once per visit, not every time the
+  // reader comes back to Home.
   useEffect(() => {
-    const fetchFeaturedAndMixed = async () => {
+    if (!viewer || loadedFor.current === viewer) return;
+    if (loadedFor.current) {
+      setTabArticlesLoaded(false);
+      setIssuesLoaded(false);
+      setFeedReady(false);
+    }
+    loadedFor.current = viewer;
+
+    const load = async () => {
       try {
-        const [featuredRes, mixedRes, suggestedRes] = await Promise.all([
+        const [featuredRes, mixedRes, suggestedRes, progressRes] = await Promise.all([
           fetch('/api/featured'),
           fetch('/api/feed/mixed'),
           fetch('/api/creators/suggested'),
+          viewer === 'anon' ? null : fetch('/api/reading-progress'),
         ]);
         if (featuredRes.ok) setFeaturedItems(await featuredRes.json());
-        if (mixedRes.ok) setMixedFeed(await mixedRes.json());
         if (suggestedRes.ok) setSuggestedCreators(await suggestedRes.json());
+        setContinueReading(progressRes?.ok ? await progressRes.json() : []);
+        if (mixedRes.ok) {
+          const items = await mixedRes.json();
+          setMixedFeed(items);
+          setHasMore(items.length >= FEED_PAGE_SIZE);
+          setFeedReady(true);
+        }
       } catch (error) {
         console.error('Failed to fetch feed:', error);
       } finally {
         setMixedLoading(false);
       }
     };
-    fetchFeaturedAndMixed();
-  }, []);
+    load();
+  }, [viewer]);
+
+  useEffect(() => {
+    if (!feedReady || !loadedFor.current) return;
+    snapshot = {
+      viewer: loadedFor.current,
+      activeTab,
+      featured: featuredItems,
+      feed: mixedFeed,
+      hasMore,
+      suggested: suggestedCreators,
+      continueReading,
+      articles,
+      tabArticlesLoaded,
+      issues,
+      issuesLoaded,
+    };
+  });
+
+  const loadMore = async () => {
+    const last = mixedFeed[mixedFeed.length - 1];
+    if (!last) return;
+    const before = last.kind === 'comm' ? last.data.createdAt : last.data.publishedAt;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/feed/mixed?before=${encodeURIComponent(before)}`);
+      if (!res.ok) throw new Error('load more failed');
+      const items: any[] = await res.json();
+      setMixedFeed((prev) => {
+        const seen = new Set(prev.map((i) => `${i.kind}-${i.data.id}`));
+        return [...prev, ...items.filter((i) => !seen.has(`${i.kind}-${i.data.id}`))];
+      });
+      setHasMore(items.length >= FEED_PAGE_SIZE);
+    } catch (error) {
+      console.error('Failed to load more:', error);
+      alert('Could not load more. Please try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Articles/AV tabs are filtered by the article's `format` tag - not a
   // content restriction, just where it's surfaced.
@@ -129,18 +191,33 @@ export default function Newsstand({
     }
   });
 
+  // Only the Feed tab has the cover, and only when there is something on it.
+  const split = activeTab === 'Feed' && featuredItems.length > 0;
+  // Two cards side by side next to the cover, three when the grid has the page.
+  const grid = `flex flex-col gap-8 max-w-3xl mx-auto lg:grid lg:max-w-none lg:gap-x-6 lg:gap-y-10 lg:items-start ${
+    split ? 'lg:grid-cols-2' : 'lg:grid-cols-3'
+  }`;
+
   return (
     <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white animate-fade-in">
       <h1 className="sr-only">Edition: a newsstand for independent creators</h1>
       <Nav tabs={[...TABS]} activeTab={activeTab} onTabChange={(t) => setActiveTab(t as TabType)} />
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-12">
-        {activeTab === 'Feed' && <FeaturedCarousel items={featuredItems} />}
+      <main className="max-w-[1500px] mx-auto px-4 lg:px-10 pt-4 pb-12">
+        {/* Wide screens: the cover stays on the left while the feed scrolls on
+            the right. Narrower screens: one column, and it all scrolls. */}
+        <div className={split ? 'lg:grid lg:grid-cols-[38fr_62fr] lg:gap-10 lg:items-start' : undefined}>
+        {split && (
+          <div className="mb-10 lg:mb-0 lg:sticky lg:top-[9rem] lg:h-[calc(100dvh-10rem)]">
+            <FeaturedCarousel items={featuredItems} />
+          </div>
+        )}
+        <div className="min-w-0">
 
         {/* Continue Reading - latest 5, signed in only */}
         {activeTab === 'Feed' && isSignedIn && continueReading.length > 0 && (
-          <div className="max-w-3xl mx-auto mb-12">
+          <div className="max-w-3xl mx-auto mb-12 lg:max-w-none">
             <h2 className="text-sm font-bold mb-4 text-black dark:text-white">Continue Reading</h2>
             <div className="flex gap-3 overflow-x-auto pb-2">
               {continueReading.slice(0, 5).map((entry) => (
@@ -178,10 +255,14 @@ export default function Newsstand({
           mixedLoading ? (
             <div className="text-center py-12">Loading...</div>
           ) : feedWithSuggestions.length > 0 ? (
-            <div className="flex flex-col gap-8 max-w-3xl mx-auto">
+            <div className={grid}>
               {feedWithSuggestions.map((entry, i) => {
                 if (entry.type === 'suggestions') {
-                  return <CreatorSuggestionCards key={`sugg-${i}`} creators={entry.data} />;
+                  return (
+                    <div key={`sugg-${i}`} className="min-w-0 lg:col-span-full">
+                      <CreatorSuggestionCards creators={entry.data} />
+                    </div>
+                  );
                 }
 
                 if (entry.type === 'issue') {
@@ -189,20 +270,20 @@ export default function Newsstand({
                   return (
                     <Link key={`issue-${issue.id}`} href={`/c/${issue.author.username}/issue/${issue.id}`}>
                       <div
-                        className="w-[70%] aspect-[4/5] mx-auto mb-3 overflow-hidden"
+                        className="w-[70%] lg:w-full aspect-[4/5] mx-auto mb-3 overflow-hidden"
                         style={{ backgroundColor: issue.coverImage ? undefined : (issue.author?.cardColor || '#3A3A3A') }}
                       >
                         {issue.coverImage && (
                           <img src={issue.coverImage} alt={issue.title} className="w-full h-full object-cover" />
                         )}
                       </div>
-                      <div className="w-[70%] mx-auto grid grid-cols-[1fr_auto] gap-x-3">
+                      <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3">
                         <h2 className="text-[21px] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
                         <span className="text-sm text-black dark:text-white text-right self-center whitespace-nowrap">
                           {issue.itemCount} {issue.itemCount === 1 ? 'piece' : 'pieces'}
                         </span>
                       </div>
-                      <div className="w-[70%] mx-auto text-sm text-black dark:text-white mt-1">{issue.author.username}</div>
+                      <div className="w-[70%] lg:w-full mx-auto text-sm text-black dark:text-white mt-1">{issue.author.username}</div>
                     </Link>
                   );
                 }
@@ -210,7 +291,7 @@ export default function Newsstand({
                 if (entry.type === 'comm') {
                   const post = entry.data;
                   return (
-                    <div key={`comm-${post.id}`} className="w-[70%] mx-auto border border-gray-200 dark:border-gray-800 p-4">
+                    <div key={`comm-${post.id}`} className="w-[70%] lg:w-full mx-auto border border-gray-200 dark:border-gray-800 p-4">
                       <div className="flex justify-between items-center mb-2">
                         <Link href={`/c/${post.author.username}`} className="text-sm font-bold hover:opacity-60">
                           {post.author.username}
@@ -230,7 +311,7 @@ export default function Newsstand({
                   <div key={`article-${article.id}`}>
                     <Link href={`/c/${article.author.username}/p/${article.slug}`}>
                       <div
-                        className={`w-[70%] ${article.format === 'AV' ? 'aspect-video' : 'aspect-[4/5]'} mx-auto mb-3 overflow-hidden relative`}
+                        className={`w-[70%] lg:w-full ${article.format === 'AV' ? 'aspect-video' : 'aspect-[4/5]'} mx-auto mb-3 overflow-hidden relative`}
                         style={{ backgroundColor: article.featuredImage ? undefined : (article.author?.cardColor || '#3A3A3A') }}
                       >
                         {article.featuredImage && (
@@ -244,7 +325,7 @@ export default function Newsstand({
                       </div>
                     </Link>
 
-                    <div className="w-[70%] mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+                    <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
                       <h2 className="text-[21px] font-bold leading-tight self-end">
                         <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
                           {article.title}
@@ -270,32 +351,42 @@ export default function Newsstand({
                 );
               })}
             </div>
-          ) : null
+          ) : (
+            <p className="text-center text-black dark:text-white py-12">Nothing here yet</p>
+          )
+        )}
+
+        {activeTab === 'Feed' && !mixedLoading && hasMore && mixedFeed.length > 0 && (
+          <div className="flex justify-center mt-10">
+            <button onClick={loadMore} disabled={loadingMore} className="ed-btn disabled:opacity-40">
+              {loadingMore ? 'Loading...' : 'Load more'}
+            </button>
+          </div>
         )}
 
         {/* Issues tab */}
         {activeTab === 'Issues' && (
-          <div className="flex flex-col gap-8 max-w-3xl mx-auto">
+          <div className={grid}>
             {!issuesLoaded ? (
               <div className="text-center py-12">Loading...</div>
             ) : issues.length > 0 ? (
               issues.map((issue) => (
                 <Link key={issue.id} href={`/c/${issue.author.username}/issue/${issue.id}`}>
                   <div
-                    className="w-[70%] aspect-[4/5] mx-auto mb-3 overflow-hidden"
+                    className="w-[70%] lg:w-full aspect-[4/5] mx-auto mb-3 overflow-hidden"
                     style={{ backgroundColor: issue.coverImage ? undefined : (issue.author?.cardColor || '#3A3A3A') }}
                   >
                     {issue.coverImage && (
                       <img src={issue.coverImage} alt={issue.title} className="w-full h-full object-cover" />
                     )}
                   </div>
-                  <div className="w-[70%] mx-auto grid grid-cols-[1fr_auto] gap-x-3">
+                  <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3">
                     <h2 className="text-[21px] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
                     <span className="text-sm text-black dark:text-white text-right self-center whitespace-nowrap">
                       {issue.itemCount} {issue.itemCount === 1 ? 'piece' : 'pieces'}
                     </span>
                   </div>
-                  <div className="w-[70%] mx-auto text-sm text-black dark:text-white mt-1">{issue.author.username}</div>
+                  <div className="w-[70%] lg:w-full mx-auto text-sm text-black dark:text-white mt-1">{issue.author.username}</div>
                 </Link>
               ))
             ) : (
@@ -309,12 +400,12 @@ export default function Newsstand({
           !tabArticlesLoaded ? (
             <div className="text-center py-12">Loading...</div>
           ) : visibleArticles.length > 0 ? (
-            <div className="flex flex-col gap-8 max-w-3xl mx-auto">
+            <div className={grid}>
               {visibleArticles.map((article: any) => (
                 <div key={article.id}>
                   <Link href={`/c/${article.author.username}/p/${article.slug}`}>
                     <div
-                      className={`w-[70%] ${article.format === 'AV' ? 'aspect-video' : 'aspect-[4/5]'} mx-auto mb-3 overflow-hidden relative`}
+                      className={`w-[70%] lg:w-full ${article.format === 'AV' ? 'aspect-video' : 'aspect-[4/5]'} mx-auto mb-3 overflow-hidden relative`}
                       style={{ backgroundColor: article.featuredImage ? undefined : (article.author?.cardColor || '#3A3A3A') }}
                     >
                       {article.featuredImage && (
@@ -328,7 +419,7 @@ export default function Newsstand({
                     </div>
                   </Link>
 
-                  <div className="w-[70%] mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+                  <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
                     <h2 className="text-[21px] font-bold leading-tight self-end">
                       <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
                         {article.title}
@@ -357,6 +448,8 @@ export default function Newsstand({
             <p className="text-center text-black dark:text-white py-12">Nothing here yet</p>
           )
         )}
+        </div>
+        </div>
       </main>
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Nav from '@/components/Nav';
 import AdminGate from '@/components/AdminGate';
+import AdminMessages, { type Message } from '@/components/AdminMessages';
 
 interface Report {
   id: string;
@@ -40,7 +41,9 @@ export default function AdminPage() {
 }
 
 function AdminInner({ lock }: { lock: () => void }) {
-  const [tab, setTab] = useState<'reports' | 'accounts'>('reports');
+  const [tab, setTab] = useState<'reports' | 'messages' | 'accounts'>('reports');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(true);
   const [reports, setReports] = useState<Report[]>([]);
   const [reportsLoading, setReportsLoading] = useState(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
@@ -73,6 +76,33 @@ function AdminInner({ lock }: { lock: () => void }) {
       .finally(() => setReportsLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    fetch('/api/admin/messages')
+      .then(async (res) => {
+        if (await guard(res)) return [];
+        return res.ok ? res.json() : [];
+      })
+      .then(setMessages)
+      .finally(() => setMessagesLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setMessageStatus = async (id: string, status: Message['status']) => {
+    setActioningId(id);
+    try {
+      const res = await fetch(`/api/admin/messages/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (await guard(res)) return;
+      if (res.ok) setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
+      else alert('Failed to update the message');
+    } finally {
+      setActioningId(null);
+    }
+  };
 
   const loadAccounts = async (q: string) => {
     setAccountsLoading(true);
@@ -193,7 +223,7 @@ function AdminInner({ lock }: { lock: () => void }) {
         </div>
 
         <div className="flex gap-4 mb-6 border-b border-gray-200 dark:border-gray-800">
-          {(['reports', 'accounts'] as const).map((t) => (
+          {(['reports', 'messages', 'accounts'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -202,6 +232,9 @@ function AdminInner({ lock }: { lock: () => void }) {
               }`}
             >
               {t}
+              {t === 'messages' && messages.some((m) => m.status !== 'resolved') && (
+                <span className="ml-1">({messages.filter((m) => m.status !== 'resolved').length})</span>
+              )}
             </button>
           ))}
         </div>
@@ -298,6 +331,15 @@ function AdminInner({ lock }: { lock: () => void }) {
               </div>
             )}
           </div>
+        )}
+
+        {tab === 'messages' && (
+          <AdminMessages
+            messages={messages}
+            loading={messagesLoading}
+            actioningId={actioningId}
+            onStatus={setMessageStatus}
+          />
         )}
 
         {tab === 'accounts' && (

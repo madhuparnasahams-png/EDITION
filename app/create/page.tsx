@@ -1,5 +1,6 @@
 'use client';
 
+import SignInPrompt from '@/components/SignInPrompt';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
@@ -70,7 +71,7 @@ export default function CreatePicker() {
     return (
       <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white">
         <Nav />
-        <p className="text-center py-12 text-black dark:text-white">Sign in to create.</p>
+        <SignInPrompt message="Sign in to start creating." />
       </div>
     );
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { goToSignUp } from '@/lib/authLinks';
 import { useState } from 'react';
 import { useUser } from '@clerk/nextjs';
 
@@ -29,7 +30,7 @@ export default function ReportButton({ articleId, commentId, boxClassName = 'w-3
     e.preventDefault();
     e.stopPropagation();
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      goToSignUp();
       return;
     }
     if (reported) return;

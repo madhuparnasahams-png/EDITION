@@ -1,5 +1,6 @@
 'use client';
 
+import { goToSignUp } from '@/lib/authLinks';
 import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
@@ -205,7 +206,7 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
 
   const toggleFollow = async () => {
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      goToSignUp();
       return;
     }
     const wasFollowing = following;
@@ -229,7 +230,7 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
 
   const postComm = async () => {
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      goToSignUp();
       return;
     }
     if (!composerText.trim()) return;
@@ -346,7 +347,7 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
                 </Link>
               ))
             ) : (
-              <div className="text-center text-black dark:text-white flex flex-col items-center gap-3">
+              <div className="text-center text-black dark:text-white flex flex-col items-center gap-5 pt-16">
                 <p>No issues yet</p>
                 {isOwnSpread && <Link href="/create/issue" className="ed-btn">Create an issue</Link>}
               </div>
@@ -393,7 +394,14 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
                   </div>
                 ))
             ) : (
-              <p className="text-center text-black dark:text-white">Nothing here yet</p>
+              <div className="text-center text-black dark:text-white flex flex-col items-center gap-5 pt-16">
+                <p>Nothing here yet</p>
+                {isOwnSpread && (
+                  <Link href={activeTab === 'AV' ? '/dashboard?format=av' : '/dashboard?format=article'} className="ed-btn">
+                    {activeTab === 'AV' ? 'Create AV' : 'Create an article'}
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         ) : (

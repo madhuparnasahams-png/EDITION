@@ -1,10 +1,16 @@
 'use client';
 
+import { goToSignUp } from '@/lib/authLinks';
 import { useEffect, useRef, useState } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { Heart } from '@/components/Icons';
 import ReportButton from '@/components/ReportButton';
 import CacheIcon from '@/components/CacheIcon';
+
+// What this reader has pressed since the page was last loaded, so kept lists
+// (like Home) show it correctly when they come back to them.
+const likedNow = new Map<string, boolean>();
+const cachedNow = new Map<string, boolean>();
 
 interface ContentActionsProps {
   articleId: string;
@@ -23,15 +29,16 @@ export default function ContentActions({
   forceDark,
   onCacheChange,
 }: ContentActionsProps) {
-  const { isSignedIn } = useUser();
-  const [liked, setLiked] = useState(initialLiked);
-  const [cached, setCached] = useState(initialCached);
+  const { isSignedIn, user } = useUser();
+  const key = `${user?.id}:${articleId}`;
+  const [liked, setLiked] = useState(likedNow.get(key) ?? initialLiked);
+  const [cached, setCached] = useState(cachedNow.get(key) ?? initialCached);
   const busy = useRef(false);
 
   // Server-rendered pages start with logged-out defaults; when the real
   // per-viewer values arrive from the client fetch, follow them.
-  useEffect(() => setLiked(initialLiked), [initialLiked]);
-  useEffect(() => setCached(initialCached), [initialCached]);
+  useEffect(() => setLiked(likedNow.get(key) ?? initialLiked), [initialLiked, key]);
+  useEffect(() => setCached(cachedNow.get(key) ?? initialCached), [initialCached, key]);
 
   const iconColor = forceDark === undefined ? 'text-black dark:text-white' : forceDark ? 'text-white' : 'text-black';
   const boxSize = size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
@@ -39,7 +46,7 @@ export default function ContentActions({
 
   const requireAuth = () => {
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      goToSignUp();
       return true;
     }
     return false;
@@ -62,6 +69,7 @@ export default function ContentActions({
             body: JSON.stringify({ articleId }),
           });
       if (!res.ok) throw new Error('like toggle failed');
+      likedNow.set(key, !wasLiked);
     } catch (error) {
       console.error('Like toggle failed:', error);
       setLiked(wasLiked);
@@ -87,6 +95,7 @@ export default function ContentActions({
             body: JSON.stringify({ articleId }),
           });
       if (!res.ok) throw new Error('cache toggle failed');
+      cachedNow.set(key, !wasCached);
       onCacheChange?.(!wasCached);
     } catch (error) {
       console.error('Cache toggle failed:', error);

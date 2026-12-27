@@ -1,11 +1,7 @@
+import { FEED_PAGE_SIZE } from '@/lib/feed';
 import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
-
-const ARTICLE_TAKE = 30;
-const ISSUE_TAKE = 15;
-const COMM_TAKE = 20;
-const TOTAL_TAKE = 40;
 
 // GET /api/feed/mixed - the Home feed's main stream: articles, AV, and
 // issues from everyone, interleaved by recency with Comm posts (quotes and
@@ -13,8 +9,12 @@ const TOTAL_TAKE = 40;
 // follows nobody simply sees no Comm posts here - the Comm tab on a
 // creator's own Spread stays fully public regardless; this restriction is
 // specific to this aggregated feed.
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // "Load more" asks for items older than the last one on screen.
+    const cursor = new Date(new URL(request.url).searchParams.get('before') || '');
+    const older = Number.isNaN(cursor.getTime()) ? {} : { lt: cursor };
+
     const { userId } = await auth();
     let currentUserId: string | null = null;
     let followingIds: string[] = [];
@@ -33,24 +33,25 @@ export async function GET() {
 
     const [articles, issues, commPosts] = await Promise.all([
       prisma.article.findMany({
-        where: { publishedAt: { not: null }, takenDown: false, hidden: false, issueId: null, author: { hiddenByAdmin: false } },
+        where: { publishedAt: { not: null, ...older }, takenDown: false, hidden: false, issueId: null, author: { hiddenByAdmin: false } },
         include: { author: publicAuthorSelect },
         orderBy: { publishedAt: 'desc' },
-        take: ARTICLE_TAKE,
+        take: FEED_PAGE_SIZE,
       }),
       prisma.issue.findMany({
-        where: { publishedAt: { not: null }, author: { hiddenByAdmin: false } },
+        where: { publishedAt: { not: null, ...older }, author: { hiddenByAdmin: false } },
         include: {
           author: publicAuthorSelect,
           _count: { select: { articles: { where: { publishedAt: { not: null }, takenDown: false, hidden: false } } } },
         },
         orderBy: { publishedAt: 'desc' },
-        take: ISSUE_TAKE,
+        take: FEED_PAGE_SIZE,
       }),
       followingIds.length > 0
         ? prisma.commPost.findMany({
             where: {
               authorId: { in: followingIds },
+              createdAt: older,
               author: { hiddenByAdmin: false },
               OR: [{ quotedArticleId: null }, { quotedArticle: { takenDown: false, hidden: false } }, { quotedArticleRemoved: true }],
             },
@@ -61,7 +62,7 @@ export async function GET() {
               },
             },
             orderBy: { createdAt: 'desc' },
-            take: COMM_TAKE,
+            take: FEED_PAGE_SIZE,
           })
         : Promise.resolve([]),
     ]);
@@ -96,7 +97,7 @@ export async function GET() {
       })),
     ]
       .sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime())
-      .slice(0, TOTAL_TAKE)
+      .slice(0, FEED_PAGE_SIZE)
       .map(({ sortDate, ...item }) => item); // sortDate was only for ordering, not needed by the client
 
     return NextResponse.json(items);

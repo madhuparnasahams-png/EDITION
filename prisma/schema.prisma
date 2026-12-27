@@ -318,7 +318,8 @@ model ContactMessage {
   name      String
   email     String
   message   String
-  status    String   @default("new") // "new", "read", "resolved"
+  topic     String   @default("general") // "general", "grievance", "appeal"
+  status    String   @default("new") // "new", "read" (acknowledged), "resolved"
   createdAt DateTime @default(now())
 }
 

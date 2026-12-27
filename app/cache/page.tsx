@@ -1,5 +1,6 @@
 'use client';
 
+import SignInPrompt from '@/components/SignInPrompt';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
@@ -46,7 +47,7 @@ function bucketByTime(items: CacheItem[]) {
 }
 
 export default function Cache() {
-  const { isSignedIn } = useUser();
+  const { isSignedIn, isLoaded } = useUser();
   const [items, setItems] = useState<CacheItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('Issues');
@@ -115,7 +116,9 @@ export default function Cache() {
         </div>
 
         {!isSignedIn ? (
-          <p className="text-center text-black dark:text-white mt-12">Sign in to see your cache</p>
+          isLoaded ? (
+            <SignInPrompt message="Sign in to start saving pieces to your cache." />
+          ) : null
         ) : loading ? (
           <p className="text-center text-black dark:text-white mt-12">Loading...</p>
         ) : filtered.length === 0 ? (

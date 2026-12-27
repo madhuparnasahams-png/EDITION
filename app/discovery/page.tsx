@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Nav from '@/components/Nav';
 import ContentActions from '@/components/ContentActions';
-import { FORMS, SUBJECTS } from '@/lib/tags';
+import { SUBJECTS } from '@/lib/tags';
 
 interface Article {
   id: string;
@@ -99,8 +99,7 @@ export default function Discovery() {
           className="w-full px-4 py-3 border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 text-sm mb-6 focus:outline-none focus:border-black dark:focus:border-white focus:bg-white dark:focus:bg-black"
         />
 
-        <TagSection title="Forms" tags={FORMS} active={activeTags} onToggle={toggleTag} />
-        <TagSection title="Subjects" tags={SUBJECTS} active={activeTags} onToggle={toggleTag} />
+        <TagSection title="Niches" tags={SUBJECTS} active={activeTags} onToggle={toggleTag} />
 
         {/* Results - same single-column magazine card style as Home / Spread */}
         {(activeTags.size > 0 || query.trim().length > 0) && (

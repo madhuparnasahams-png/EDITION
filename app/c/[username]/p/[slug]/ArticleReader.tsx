@@ -1,14 +1,17 @@
 'use client';
 
+import { authHref, goToSignUp } from '@/lib/authLinks';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
-import { ArrowLeft, ArrowRight } from '@/components/Icons';
+import { ArrowLeft, ArrowRight, Quote } from '@/components/Icons';
 import { useTheme } from '@/components/ThemeProvider';
 import TagInput from '@/components/TagInput';
+import { SUBJECTS } from '@/lib/tags';
 import ReportButton from '@/components/ReportButton';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import MentionTextarea from '@/components/MentionTextarea';
+import QuotePopup from '@/components/QuotePopup';
 import { SUGGESTED_RED_TAGS } from '@/lib/redTags';
 import { renderTextWithMentions } from '@/lib/mentions';
 import { MAX_TAGS, MAX_TAG_LENGTH, MAX_RED_TAGS, MAX_RED_TAG_LENGTH, MAX_COMMENT_LENGTH } from '@/lib/validation';
@@ -95,8 +98,7 @@ export default function ArticleReader({
   const [editRedTags, setEditRedTags] = useState<string[]>(initialArticle?.redTags ?? []);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [repostOpen, setRepostOpen] = useState(false);
-  const [repostText, setRepostText] = useState('');
-  const [reposting, setReposting] = useState(false);
+  const [repostQuote, setRepostQuote] = useState('');
   const [reposted, setReposted] = useState(false);
 
   useEffect(() => {
@@ -215,7 +217,7 @@ export default function ArticleReader({
 
   const postComment = async () => {
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      goToSignUp();
       return;
     }
     if (!article || !commentText.trim() || postingComment) return;
@@ -288,35 +290,6 @@ export default function ArticleReader({
     }
   };
 
-  const submitRepost = async () => {
-    if (!isSignedIn) {
-      window.location.href = '/sign-in';
-      return;
-    }
-    if (!article || !repostText.trim()) return;
-    setReposting(true);
-    try {
-      const response = await fetch('/api/comm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: repostText.trim(), quotedArticleId: article.id }),
-      });
-      if (response.ok) {
-        setReposted(true);
-        setRepostOpen(false);
-        setRepostText('');
-      } else {
-        const err = await response.json().catch(() => null);
-        alert(err?.error || 'Failed to repost');
-      }
-    } catch (error) {
-      console.error('Failed to repost:', error);
-      alert('Failed to repost');
-    } finally {
-      setReposting(false);
-    }
-  };
-
   // Selecting words in the piece offers a Quote button.
   const bodyRef = useRef<HTMLDivElement>(null);
   const [quote, setQuote] = useState('');
@@ -335,16 +308,22 @@ export default function ArticleReader({
 
   const startQuote = () => {
     if (!isSignedIn) {
-      window.location.href = '/sign-in';
+      goToSignUp();
       return;
     }
     // Leaves room under the 500 character limit for the reader's own words.
-    const clipped = quote.length > 350 ? `${quote.slice(0, 350).trimEnd()}...` : quote;
-    setRepostText(`\u201C${clipped}\u201D\n\n`);
-    setReposted(false);
+    setRepostQuote(quote.length > 350 ? `${quote.slice(0, 350).trimEnd()}...` : quote);
     setRepostOpen(true);
     window.getSelection()?.removeAllRanges();
-    setTimeout(() => document.getElementById('repost-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  };
+
+  const openRepost = () => {
+    if (!isSignedIn) {
+      goToSignUp();
+      return;
+    }
+    setRepostQuote('');
+    setRepostOpen(true);
   };
 
   const deleteArticle = async () => {
@@ -513,7 +492,7 @@ export default function ArticleReader({
 
               <label className="block text-xs font-bold mb-2">Tags</label>
               <div className="mb-4">
-                <TagInput value={editTags} onChange={setEditTags} max={MAX_TAGS} maxLength={MAX_TAG_LENGTH} />
+                <TagInput value={editTags} onChange={setEditTags} suggestions={SUBJECTS} max={MAX_TAGS} maxLength={MAX_TAG_LENGTH} />
               </div>
 
               <label className="block text-xs font-bold mb-2 text-red-700">Red Tags</label>
@@ -639,45 +618,14 @@ export default function ArticleReader({
           )}
 
           <div className="mb-6">
-            <div id="repost-box" />
-            {!reposted ? (
-              <button
-                onClick={() => setRepostOpen((v) => !v)}
-                className="text-xs font-semibold border border-black dark:border-white px-3 py-1.5 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black"
-              >
-                Repost as Note
-              </button>
-            ) : (
-              <span className="text-xs text-black dark:text-white">Reposted to your Comm</span>
-            )}
-
-            {repostOpen && (
-              <div className="max-w-sm mx-auto mt-3 text-left">
-                <MentionTextarea
-                  value={repostText}
-                  onChange={setRepostText}
-                  placeholder="Add a thought before reposting..."
-                  maxLength={500}
-                  rows={2}
-                  className="w-full border border-gray-300 dark:border-gray-700 bg-transparent p-2 text-sm focus:outline-none focus:border-black dark:focus:border-white resize-none mb-2 text-black dark:text-white"
-                />
-                <div className="flex justify-end gap-2">
-                  <button
-                    onClick={() => setRepostOpen(false)}
-                    className="text-xs px-3 py-1.5 hover:opacity-60"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={submitRepost}
-                    disabled={reposting || !repostText.trim()}
-                    className="text-xs font-semibold bg-black text-white dark:bg-white dark:text-black px-3 py-1.5 hover:opacity-80 disabled:opacity-40"
-                  >
-                    {reposting ? 'Posting...' : 'Post'}
-                  </button>
-                </div>
-              </div>
-            )}
+            <button
+              onClick={openRepost}
+              className="text-xs font-semibold border border-black dark:border-white px-3 py-1.5 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black"
+            >
+              <Quote size={14} className="inline mr-1.5 -mt-0.5" />
+              Repost as Note
+            </button>
+            {reposted && <p className="text-xs mt-2 text-black dark:text-white">Posted to your Comm</p>}
           </div>
 
           <section className="text-left max-w-xl mx-auto mb-10">
@@ -730,7 +678,7 @@ export default function ArticleReader({
                 </div>
               </div>
             ) : (
-              <p className="text-sm"><Link href="/sign-in" className="underline">Sign in</Link> to comment.</p>
+              <p className="text-sm"><Link href={authHref('sign-in', `/c/${username}/p/${slug}`)} className="underline">Sign in</Link> or <Link href={authHref('sign-up', `/c/${username}/p/${slug}`)} className="underline">create an account</Link> to comment.</p>
             )}
           </section>
 
@@ -762,14 +710,28 @@ export default function ArticleReader({
       </article>
 
       {/* Sits at the bottom so it never covers a phone's own selection menu. */}
-      {quote && (
+      {quote && !repostOpen && (
         <button
           onMouseDown={(e) => e.preventDefault()}
           onClick={startQuote}
           className="ed-btn ed-btn-solid fixed bottom-6 left-1/2 -translate-x-1/2 z-50 shadow-lg animate-fade-in"
         >
+          <Quote size={14} className="inline mr-1.5 -mt-0.5" />
           Quote
         </button>
+      )}
+
+      {repostOpen && (
+        <QuotePopup
+          article={article}
+          quote={repostQuote}
+          darkMode={darkMode}
+          onClose={() => setRepostOpen(false)}
+          onPosted={() => {
+            setRepostOpen(false);
+            setReposted(true);
+          }}
+        />
       )}
     </div>
   );

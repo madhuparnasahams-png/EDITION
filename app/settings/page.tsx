@@ -1,5 +1,6 @@
 'use client';
 
+import SignInPrompt from '@/components/SignInPrompt';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useUser, useClerk } from '@clerk/nextjs';
@@ -180,7 +181,7 @@ export default function Settings() {
       <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white">
         <Nav />
         <main className="px-4 py-12 text-center text-black dark:text-white">
-          <p>Sign in to view your settings.</p>
+          <SignInPrompt message="Sign in to view your settings." />
         </main>
       </div>
     );
