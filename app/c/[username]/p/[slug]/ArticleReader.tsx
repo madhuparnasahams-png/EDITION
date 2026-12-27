@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
 import { ArrowLeft, ArrowRight } from '@/components/Icons';
@@ -40,6 +40,7 @@ interface Article {
   redTags?: string[];
   blocks: Block[];
   publishedAt: string;
+  editedAt?: string | null;
   isFree: boolean;
   issueId?: string | null;
   prevArticle?: { slug: string; title: string } | null;
@@ -316,6 +317,48 @@ export default function ArticleReader({
     }
   };
 
+  // Selecting words in the piece offers a Quote button.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [quote, setQuote] = useState('');
+
+  useEffect(() => {
+    const onSelection = () => {
+      const sel = window.getSelection();
+      const body = bodyRef.current;
+      const inside =
+        !!sel && !sel.isCollapsed && !!body && body.contains(sel.anchorNode) && body.contains(sel.focusNode);
+      setQuote(inside ? sel!.toString().replace(/\s+/g, ' ').trim() : '');
+    };
+    document.addEventListener('selectionchange', onSelection);
+    return () => document.removeEventListener('selectionchange', onSelection);
+  }, []);
+
+  const startQuote = () => {
+    if (!isSignedIn) {
+      window.location.href = '/sign-in';
+      return;
+    }
+    // Leaves room under the 500 character limit for the reader's own words.
+    const clipped = quote.length > 350 ? `${quote.slice(0, 350).trimEnd()}...` : quote;
+    setRepostText(`\u201C${clipped}\u201D\n\n`);
+    setReposted(false);
+    setRepostOpen(true);
+    window.getSelection()?.removeAllRanges();
+    setTimeout(() => document.getElementById('repost-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  };
+
+  const deleteArticle = async () => {
+    if (!article) return;
+    if (!window.confirm('Delete this piece for good? Its comments and likes go too. This cannot be undone.')) return;
+    const res = await fetch(`/api/articles/${article.id}`, { method: 'DELETE' });
+    if (res.ok) {
+      window.location.href = `/c/${article.author.username}`;
+    } else {
+      const err = await res.json().catch(() => null);
+      alert(err?.error || 'Failed to delete');
+    }
+  };
+
   // Content protection: blocks casual copy/right-click/print/save/devtools shortcuts.
   // Note: this deters casual copying only - it cannot stop screenshots, screen
   // recording, or anyone using browser dev tools directly.
@@ -412,6 +455,16 @@ export default function ArticleReader({
           >
             {article.hidden ? 'Unhide piece' : 'Hide piece'}
           </button>
+        )}
+        {article.isAuthor && !article.takenDown && (
+          <>
+            <Link href={`/dashboard?edit=${article.id}`} className="ed-btn mb-4 mr-2">
+              Edit writing
+            </Link>
+            <button onClick={deleteArticle} className="ed-btn ed-btn-red mb-4">
+              Delete
+            </button>
+          </>
         )}
         <Breadcrumbs
           className="mb-6"
@@ -529,6 +582,7 @@ export default function ArticleReader({
               </p>
               <p className="text-sm text-black dark:text-white">
                 {new Date(article.publishedAt).toLocaleDateString()}
+                {article.editedAt ? ` \u00B7 Edited ${new Date(article.editedAt).toLocaleDateString()}` : ''}
               </p>
             </div>
           </div>
@@ -544,7 +598,7 @@ export default function ArticleReader({
         </header>
 
         {/* Blocks */}
-        <div style={{ lineHeight }} className="text-base select-none">
+        <div ref={bodyRef} style={{ lineHeight }} className="text-base">
           {article.blocks && article.blocks.length > 0 ? (
             article.blocks.map((block, i) => {
               const prevBlock = article.blocks[i - 1];
@@ -585,6 +639,7 @@ export default function ArticleReader({
           )}
 
           <div className="mb-6">
+            <div id="repost-box" />
             {!reposted ? (
               <button
                 onClick={() => setRepostOpen((v) => !v)}
@@ -705,6 +760,17 @@ export default function ArticleReader({
           )}
         </footer>
       </article>
+
+      {/* Sits at the bottom so it never covers a phone's own selection menu. */}
+      {quote && (
+        <button
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={startQuote}
+          className="ed-btn ed-btn-solid fixed bottom-6 left-1/2 -translate-x-1/2 z-50 shadow-lg animate-fade-in"
+        >
+          Quote
+        </button>
+      )}
     </div>
   );
 }
@@ -713,9 +779,11 @@ function Block({ block, fontSize, darkMode, articleTitle }: { block: Block; font
   if (block.type === 'text') {
     return (
       <div
+        className="ed-rich"
         style={{
           fontFamily: block.content.fontFamily || 'EB Garamond',
-          fontSize: ((block.content.fontSize || 16) / 16) + 'rem',
+          // The writer's size, scaled by the reader's A- / A+ choice.
+          fontSize: ((block.content.fontSize || 16) / 16) * (fontSize / 16) + 'rem',
           fontStyle: block.content.italic ? 'italic' : 'normal',
           color: darkMode ? '#f8f8f2' : (block.content.color && block.content.color !== '#000000' ? block.content.color : '#2c2c27'),
         }}
@@ -768,7 +836,10 @@ function Block({ block, fontSize, darkMode, articleTitle }: { block: Block; font
 
   if (block.type === 'quote') {
     return (
-      <blockquote className="border-l-4 pl-4 italic border-black dark:border-white text-black dark:text-white">
+      <blockquote
+        style={{ fontSize: fontSize / 16 + 'rem' }}
+        className="border-l-4 pl-4 italic border-black dark:border-white text-black dark:text-white"
+      >
         "{block.content.text}"
         {block.content.author && <footer className="text-sm mt-2">— {block.content.author}</footer>}
       </blockquote>

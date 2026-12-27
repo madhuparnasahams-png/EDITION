@@ -34,6 +34,23 @@ export default function CreatePicker() {
     };
   }, [isSignedIn]);
 
+  const [drafts, setDrafts] = useState<{ id: string; title: string; updatedAt: string }[]>([]);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    fetch('/api/drafts')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => Array.isArray(data) && setDrafts(data))
+      .catch((error) => console.error('Failed to fetch drafts:', error));
+  }, [isSignedIn]);
+
+  const deleteDraft = async (id: string) => {
+    if (!window.confirm('Delete this draft? This cannot be undone.')) return;
+    const res = await fetch(`/api/drafts/${id}`, { method: 'DELETE' });
+    if (res.ok) setDrafts((prev) => prev.filter((d) => d.id !== id));
+    else alert('Failed to delete draft');
+  };
+
   const handleSelect = (key: (typeof OPTIONS)[number]['key']) => {
     if (key === 'comm') {
       if (!ownUsername) return;
@@ -77,6 +94,21 @@ export default function CreatePicker() {
             </button>
           ))}
         </div>
+
+        {drafts.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-sm font-bold uppercase tracking-widest mb-3">Your drafts</h2>
+            {drafts.map((d) => (
+              <div key={d.id} className="flex items-center justify-between gap-3 border-b border-gray-300 dark:border-gray-700 py-3">
+                <button onClick={() => router.push(`/dashboard?draft=${d.id}`)} className="text-left p-0 flex-1">
+                  <span className="block text-base">{d.title.trim() || 'Untitled'}</span>
+                  <span className="block text-xs opacity-60">{new Date(d.updatedAt).toLocaleString()}</span>
+                </button>
+                <button onClick={() => deleteDraft(d.id)} className="ed-btn">Delete</button>
+              </div>
+            ))}
+          </section>
+        )}
       </main>
     </div>
   );

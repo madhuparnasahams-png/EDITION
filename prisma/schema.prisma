@@ -45,6 +45,7 @@ model User {
   mentionsReceived Mention[] @relation("mentionedUser")
   mentionsSent     Mention[] @relation("mentionAuthor")
   notices   Notice[]
+  drafts    Draft[]
 }
 
 enum ArticleFormat {
@@ -78,6 +79,7 @@ model Article {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   publishedAt DateTime?
+  editedAt    DateTime? // set when the author changes the words after publishing
 
   @@unique([authorId, slug])
 
@@ -318,4 +320,18 @@ model ContactMessage {
   message   String
   status    String   @default("new") // "new", "read", "resolved"
   createdAt DateTime @default(now())
+}
+
+// Unpublished work. Kept in its own table so it can never appear in a feed,
+// search result, sitemap or profile by mistake.
+model Draft {
+  id        String   @id @default(cuid())
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title     String   @default("")
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([authorId, updatedAt])
 }

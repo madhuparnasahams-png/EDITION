@@ -140,3 +140,10 @@ b, strong, th, h1, h2, h3, h4, h5, h6 {
   .dark .ed-btn-solid { background: var(--color-white); color: var(--color-black); }
   .ed-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 }
+
+/* ---------- Writer formatting (editor, preview, reader) ---------- */
+.ed-rich h2 { font-size: 1.6em; line-height: 1.25; margin: 0.9em 0 0.35em; }
+.ed-rich h3 { font-size: 1.25em; line-height: 1.3; margin: 0.8em 0 0.3em; }
+.ed-rich h2:first-child, .ed-rich h3:first-child { margin-top: 0; }
+.ed-rich a { text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; }
+.ed-rich b { font-weight: 700; }

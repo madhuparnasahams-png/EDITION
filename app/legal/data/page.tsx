@@ -20,9 +20,12 @@ export default function DataExportDelete() {
           and Cache) from your account settings.
         </p>
         <p className="text-sm leading-relaxed mb-6 text-black dark:text-white">
-          A self-service data export isn&apos;t available yet. In the meantime, contact us and
-          we&apos;ll send you a copy of your data.
+          Sign in, then download a copy of your profile, pieces, drafts, comments and saves as a single file.
+          Images are included as links.
         </p>
+        <a href="/api/export" download className="ed-btn mr-3">
+          Download my data
+        </a>
         <Link
           href="/settings"
           className="inline-block border border-black dark:border-white px-4 py-2 text-sm hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black"

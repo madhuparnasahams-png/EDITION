@@ -2,7 +2,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import BlockEditor from "@/components/BlockEditor";
 import ImageCropper from "@/components/ImageCropper";
 import Nav from "@/components/Nav";
@@ -28,7 +28,7 @@ function DashboardInner() {
   const [articleDescription, setArticleDescription] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [redTags, setRedTags] = useState<string[]>([]);
-  const [contentFormat] = useState<'ARTICLE' | 'AV'>(() => {
+  const [contentFormat, setContentFormat] = useState<'ARTICLE' | 'AV'>(() => {
     return searchParams.get('format')?.toUpperCase() === 'AV' ? 'AV' : 'ARTICLE';
   });
   const [blocks, setBlocks] = useState([
@@ -62,6 +62,174 @@ function DashboardInner() {
   // Own card color - used as the placeholder background for the thumbnail
   // and issue-cover previews below, before an image is chosen.
   const [ownCardColor, setOwnCardColor] = useState('#3A3A3A');
+
+  // ---- drafts, autosave and editing a published piece ----------------------
+  const [editId] = useState(() => searchParams.get('edit'));
+  const [startDraftId] = useState(() => searchParams.get('draft'));
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [saveStatus, setSaveStatus] = useState('');
+  const draftId = useRef<string | null>(startDraftId);
+  const savedJson = useRef(''); // what the server currently holds
+  const latestJson = useRef('');
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const publishing = useRef(false);
+  const loadStarted = useRef(false);
+
+  const snapshot = {
+    title: articleTitle,
+    description: articleDescription,
+    tags: selectedTags,
+    redTags,
+    blocks,
+    avUrl,
+    thumbnail,
+    issueId: selectedIssueId,
+    format: contentFormat,
+  };
+  type Snapshot = typeof snapshot;
+  const json = JSON.stringify(snapshot);
+  latestJson.current = json;
+
+  const hasSomething = (s: Snapshot) =>
+    !!(s.title.trim() || s.description.trim() || s.avUrl.trim() || s.thumbnail || s.tags.length ||
+      s.blocks.some((b: any) => b.type === 'divider' || b.content.text?.trim() || b.content.url));
+
+  const localKey = () =>
+    `edition-save:${user?.id}:${editId ? `edit:${editId}` : draftId.current ? `draft:${draftId.current}` : `new:${contentFormat}`}`;
+
+  const readLocal = (key: string): { savedAt: number; snap: Snapshot } | null => {
+    try {
+      return JSON.parse(window.localStorage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const writeLocal = (value: string) => {
+    try {
+      window.localStorage.setItem(localKey(), `{"savedAt":${Date.now()},"snap":${value}}`);
+    } catch {
+      /* storage full or blocked: the online save still runs */
+    }
+  };
+  const clearLocal = () => {
+    try {
+      window.localStorage.removeItem(localKey());
+    } catch {
+      /* nothing to clear */
+    }
+  };
+
+  const apply = (s: Snapshot) => {
+    setArticleTitle(s.title);
+    setArticleDescription(s.description);
+    setSelectedTags(s.tags);
+    setRedTags(s.redTags);
+    if (s.blocks.length) setBlocks(s.blocks);
+    setAvUrl(s.avUrl);
+    setThumbnail(s.thumbnail);
+    setSelectedIssueId(s.issueId);
+    setContentFormat(s.format);
+  };
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || loadStarted.current) return;
+    loadStarted.current = true;
+
+    const load = async () => {
+      let server: Snapshot | null = null;
+      let serverTime = 0;
+
+      if (editId || startDraftId) {
+        const res = await fetch(editId ? `/api/articles/${editId}` : `/api/drafts/${startDraftId}`);
+        if (!res.ok) throw new Error('not found');
+        const d = await res.json();
+        const src = editId ? d : d.data;
+        const format = src.format === 'AV' ? 'AV' : 'ARTICLE';
+        server = {
+          title: d.title || '',
+          description: src.description || '',
+          tags: src.tags || [],
+          redTags: src.redTags || [],
+          blocks: src.blocks || [],
+          avUrl: editId ? (format === 'AV' ? src.blocks?.[0]?.content?.url || '' : '') : src.avUrl || '',
+          thumbnail: (editId ? d.featuredImage : src.thumbnail) || null,
+          issueId: src.issueId || '',
+          format,
+        };
+        serverTime = Date.parse(d.updatedAt);
+        apply(server);
+        savedJson.current = JSON.stringify(server);
+      } else {
+        savedJson.current = latestJson.current;
+      }
+
+      const local = readLocal(localKey());
+      if (local?.snap && JSON.stringify(local.snap) !== savedJson.current && hasSomething(local.snap)) {
+        const newer = !!startDraftId && local.savedAt > serverTime;
+        if (newer || window.confirm('You have unsaved writing on this device. Restore it?')) apply(local.snap);
+        else clearLocal();
+      }
+      setReady(true);
+    };
+
+    load().catch(() => setLoadError('Could not open this piece. Check your connection and reload.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, isSignedIn]);
+
+  // One save at a time, so a slow request can never create two drafts.
+  const saveDraft = (value: string) => {
+    queue.current = queue.current.then(async () => {
+      if (publishing.current || value === savedJson.current) return;
+      const s: Snapshot = JSON.parse(value);
+      const body = JSON.stringify({ title: s.title, data: s });
+      const headers = { 'Content-Type': 'application/json' };
+      try {
+        setSaveStatus('Saving...');
+        let res = draftId.current
+          ? await fetch(`/api/drafts/${draftId.current}`, { method: 'PUT', headers, body })
+          : null;
+        if (!res || res.status === 404) {
+          res = await fetch('/api/drafts', { method: 'POST', headers, body });
+          if (res.ok) {
+            const { id } = await res.json();
+            clearLocal();
+            draftId.current = id;
+            writeLocal(latestJson.current);
+            window.history.replaceState(null, '', `/dashboard?draft=${id}`);
+          }
+        }
+        if (!res.ok) throw new Error('save failed');
+        savedJson.current = value;
+        setSaveStatus('Draft saved');
+      } catch {
+        setSaveStatus('Saved on this device only');
+      }
+    });
+    return queue.current;
+  };
+
+  useEffect(() => {
+    if (!ready || publishing.current) return;
+    if (json === savedJson.current) return;
+    if (!draftId.current && !editId && !hasSomething(snapshot)) return;
+    writeLocal(json); // instant, survives a refresh or a dead connection
+    if (editId) {
+      setSaveStatus('Unpublished changes, kept on this device');
+      return;
+    }
+    const timer = setTimeout(() => saveDraft(json), 2500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [json, ready]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!publishing.current && savedJson.current && latestJson.current !== savedJson.current) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
 
   useEffect(() => {
     fetch('/api/profile')
@@ -180,12 +348,11 @@ function DashboardInner() {
       }
     }
 
-    const confirmed = window.confirm(
-      `Once published, this ${isAV ? 'post' : 'article'} cannot be edited. Publish now?`
-    );
-    if (!confirmed) return;
+    if (!editId && !window.confirm('Publish now? You can still edit or delete it afterwards.')) return;
 
     setIsSaving(true);
+    publishing.current = true;
+    await queue.current;
     try {
       const articleData = {
         title: articleTitle,
@@ -201,26 +368,38 @@ function DashboardInner() {
         featuredImage: thumbnail || undefined,
       };
 
-      const response = await fetch("/api/articles", {
-        method: "POST",
+      const response = await fetch(editId ? `/api/articles/${editId}` : "/api/articles", {
+        method: editId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(articleData),
+        body: JSON.stringify(editId ? { ...articleData, featuredImage: thumbnail } : articleData),
       });
 
       if (response.ok) {
         const data = await response.json();
+        clearLocal();
+        if (draftId.current) await fetch(`/api/drafts/${draftId.current}`, { method: 'DELETE' }).catch(() => {});
         router.push(`/c/${data.author.username}/p/${data.slug}`);
       } else {
         const err = await response.json().catch(() => null);
+        publishing.current = false;
         alert(err?.error || "Failed to publish article");
       }
     } catch (error) {
+      publishing.current = false;
       console.error("Error saving article:", error);
       alert("Error saving article");
     } finally {
       setIsSaving(false);
     }
   };
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white flex items-center justify-center">
+        <p>{loadError || 'Loading...'}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white animate-fade-in">
@@ -267,13 +446,14 @@ function DashboardInner() {
               placeholder={isAV ? "Description (optional)" : "Article Description (Optional)"}
             />
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-4 items-center">
+            <span className="text-xs opacity-60" aria-live="polite">{saveStatus}</span>
             <button
               onClick={handleSaveArticle}
               disabled={isSaving}
               className="border border-black dark:border-white px-6 py-2 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black disabled:opacity-50"
             >
-              {isSaving ? "Publishing..." : "Publish"}
+              {editId ? (isSaving ? "Saving..." : "Save changes") : isSaving ? "Publishing..." : "Publish"}
             </button>
           </div>
         </div>

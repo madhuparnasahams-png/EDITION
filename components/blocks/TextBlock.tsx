@@ -28,21 +28,28 @@ function toHex(c: string): string | null {
   return null;
 }
 
-// Walks the editable DOM and returns only what we allow to be stored:
-// escaped text, <br> and colour spans. The base ink colour is the default, so it is
-// dropped (which also lets dark mode show it in the light colour).
+// Walks the editable DOM and returns only what we allow to be stored (see
+// lib/textBlock.ts). The base ink colour is the default, so it is dropped
+// (which also lets dark mode show it in the light colour).
 function serialize(root: HTMLElement): { html: string; text: string } {
   let html = '';
   let text = '';
   let started = false;
+  let afterHeading = false;
 
-  const walk = (node: Node, parentIsDivOnlyChild: boolean) => {
+  const lineBreak = () => {
+    html += '<br>';
+    text += '\n';
+  };
+
+  const walk = (node: Node, onlyBr: boolean) => {
     if (node.nodeType === Node.TEXT_NODE) {
       const t = node.textContent || '';
       if (t) {
         html += esc(t);
         text += t;
         started = true;
+        afterHeading = false;
       }
       return;
     }
@@ -50,26 +57,52 @@ function serialize(root: HTMLElement): { html: string; text: string } {
     const el = node as HTMLElement;
     const tag = el.tagName;
     if (tag === 'BR') {
-      if (parentIsDivOnlyChild) return;
-      html += '<br>';
-      text += '\n';
+      if (onlyBr) return;
+      lineBreak();
       started = true;
+      afterHeading = false;
       return;
     }
-    const isBlock = tag === 'DIV' || tag === 'P';
-    if (isBlock && started) {
-      html += '<br>';
+
+    const children = () => {
+      const only = el.childNodes.length === 1;
+      el.childNodes.forEach((ch) => walk(ch, only && /^(DIV|P|H[1-6])$/.test(tag)));
+    };
+
+    if (/^H[1-6]$/.test(tag)) {
+      const h = tag === 'H1' || tag === 'H2' ? 'h2' : 'h3';
+      html += `<${h}>`;
+      children();
+      html += `</${h}>`;
       text += '\n';
+      started = true;
+      afterHeading = true;
+      return;
     }
-    started = started || isBlock;
-    let color: string | null = null;
-    if (tag === 'FONT') color = toHex(el.getAttribute('color') || '');
-    else color = toHex(el.style.color);
+    if (tag === 'DIV' || tag === 'P') {
+      if (started && !afterHeading) lineBreak();
+      started = true;
+      afterHeading = false;
+    }
+
+    const open: string[] = [];
+    const close: string[] = [];
+    const wrap = (o: string, c: string) => {
+      open.push(o);
+      close.unshift(c);
+    };
+    const href = tag === 'A' ? el.getAttribute('href') : null;
+    if (href) wrap(`<a href="${esc(href).replace(/"/g, '&quot;')}">`, '</a>');
+    if (tag === 'B' || tag === 'STRONG' || el.style.fontWeight === 'bold' || Number(el.style.fontWeight) >= 600) wrap('<b>', '</b>');
+    if (tag === 'I' || tag === 'EM' || el.style.fontStyle === 'italic') wrap('<i>', '</i>');
+    if (tag === 'U' || el.style.textDecorationLine.includes('underline')) wrap('<u>', '</u>');
+    let color = tag === 'FONT' ? toHex(el.getAttribute('color') || '') : toHex(el.style.color);
     if (color === '#000000' || color === '#2c2c27') color = null;
-    if (color) html += `<span style="color:${color}">`;
-    const onlyChild = isBlock && el.childNodes.length === 1;
-    el.childNodes.forEach((ch) => walk(ch, onlyChild));
-    if (color) html += '</span>';
+    if (color) wrap(`<span style="color:${color}">`, '</span>');
+
+    html += open.join('');
+    children();
+    html += close.join('');
   };
 
   root.childNodes.forEach((ch) => walk(ch, false));
@@ -109,7 +142,9 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
     onUpdate({ ...latest.current, text: text.trim() ? text : '', html: text.trim() ? html : '' });
   };
 
-  const applyColor = (hex: string) => {
+  // Puts the selection back (pickers and prompts move focus away), runs one
+  // formatting command, then saves.
+  const format = (command: string, value?: string, withCss = false) => {
     const el = ref.current;
     if (!el) return;
     el.focus();
@@ -118,10 +153,39 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
       sel.removeAllRanges();
       sel.addRange(savedRange.current);
     }
-    document.execCommand('styleWithCSS', false, 'true');
-    document.execCommand('foreColor', false, hex);
+    document.execCommand('styleWithCSS', false, withCss ? 'true' : 'false');
+    document.execCommand(command, false, value);
     push();
   };
+
+  const applyColor = (hex: string) => format('foreColor', hex, true);
+
+  const toggleHeading = (tag: 'h2' | 'h3') => {
+    const current = String(document.queryCommandValue('formatBlock')).toLowerCase();
+    format('formatBlock', current === tag ? 'div' : tag);
+  };
+
+  const addLink = () => {
+    const typed = window.prompt('Link address', 'https://')?.trim();
+    if (!typed || typed === 'https://') return;
+    const url = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;
+    if (!savedRange.current || savedRange.current.collapsed) {
+      const safe = esc(url).replace(/"/g, '&quot;');
+      format('insertHTML', `<a href="${safe}">${esc(url)}</a>`);
+    } else {
+      format('createLink', url);
+    }
+  };
+
+  const tools: { label: string; name: string; run: () => void; className?: string }[] = [
+    { label: 'B', name: 'Bold', run: () => format('bold'), className: 'font-bold' },
+    { label: 'I', name: 'Italic', run: () => format('italic'), className: 'italic' },
+    { label: 'U', name: 'Underline', run: () => format('underline'), className: 'underline' },
+    { label: 'Heading', name: 'Heading', run: () => toggleHeading('h2') },
+    { label: 'Subheading', name: 'Subheading', run: () => toggleHeading('h3') },
+    { label: 'Link', name: 'Add link', run: addLink },
+    { label: 'Unlink', name: 'Remove link', run: () => format('unlink') },
+  ];
 
   return (
     <div>
@@ -143,12 +207,20 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
           min={10}
           max={72}
         />
-        <button
-          onClick={() => onUpdate({ ...content, italic: !content.italic })}
-          className={`border border-black/20 dark:border-white/25 px-2.5 py-1 italic transition-colors ${content.italic ? 'bg-black text-white dark:bg-white dark:text-black' : ''}`}
-        >
-          I
-        </button>
+        {tools.map((t) => (
+          <button
+            key={t.name}
+            type="button"
+            aria-label={t.name}
+            title={t.name}
+            // Keeps the selected words selected while the button is pressed.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={t.run}
+            className={`border border-black/20 dark:border-white/25 px-2.5 py-1 ${t.className ?? ''}`}
+          >
+            {t.label}
+          </button>
+        ))}
         <label className="flex items-center gap-2 text-black dark:text-white">
           <input
             type="color"
@@ -156,7 +228,7 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
             onChange={(e) => applyColor(e.target.value)}
             className="w-8 h-8 border border-gray-300 dark:border-gray-700 p-0 cursor-pointer bg-transparent"
           />
-          <span className="opacity-60">Select words, then pick a colour</span>
+          <span className="opacity-60">Select words, then format or colour them</span>
         </label>
       </div>
       <div
@@ -177,7 +249,7 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
           fontSize: (content.fontSize || 16) / 16 + 'rem',
           fontStyle: content.italic ? 'italic' : 'normal',
         }}
-        className="w-full border-b border-black/15 dark:border-white/20 bg-transparent text-black dark:text-white py-2 focus:outline-none focus:border-black dark:focus:border-white transition-colors min-h-[8rem] whitespace-pre-wrap break-words empty:before:content-[attr(data-placeholder)] empty:before:opacity-40"
+        className="ed-rich w-full border-b border-black/15 dark:border-white/20 bg-transparent text-black dark:text-white py-2 focus:outline-none focus:border-black dark:focus:border-white transition-colors min-h-[8rem] whitespace-pre-wrap break-words empty:before:content-[attr(data-placeholder)] empty:before:opacity-40"
       />
     </div>
   );

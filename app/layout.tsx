@@ -1,3 +1,4 @@
+import RegisterServiceWorker from "@/components/RegisterServiceWorker";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -10,10 +11,21 @@ export const metadata: Metadata = {
   title: { default: "Edition: a newsstand for independent creators", template: "%s | Edition" },
   description: "A newsstand that knows you, and learns you, because it trusts your taste. Read and publish articles, audio and video.",
   applicationName: SITE_NAME,
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
+  icons: {
+    // favicon.ico is for browser tabs; the 192px one is what search results pick up.
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   openGraph: { siteName: SITE_NAME, type: "website", description: SITE_TAGLINE },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
 };
+
+export const viewport = { themeColor: "#f8f8f2" };
 
 export default function RootLayout({
   children,
@@ -30,6 +42,7 @@ export default function RootLayout({
           <ThemeProvider>
             {children}
             <SiteFooter />
+            <RegisterServiceWorker />
           </ThemeProvider>
         </body>
       </html>

@@ -223,6 +223,7 @@ function Preview({ blocks }: { blocks: Block[] }) {
           <div key={block.id} className={marginTop}>
             {block.type === 'text' && (
               <div
+                className="ed-rich"
                 style={{
                   fontFamily: block.content.fontFamily || 'EB Garamond',
                   fontSize: ((block.content.fontSize || 16) / 16) + 'rem',
