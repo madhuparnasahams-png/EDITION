@@ -42,7 +42,7 @@ type Preset = 'pfp' | 'thumbnail' | 'fullBleed' | 'original';
  *
  * pfp        - 140x140 square (Spread header)
  * thumbnail  - 4:5 magazine ratio (Spread/Cache content cards)
- * fullBleed  - webtoon-style panel: full width, natural/variable height
+ * fullBleed  - edge-to-edge panel: full width, natural/variable height
  * original   - no transform
  */
 export function cloudinaryUrl(publicId: string, preset: Preset): string {

@@ -15,7 +15,7 @@ import QuotePopup from '@/components/QuotePopup';
 import { SUGGESTED_RED_TAGS } from '@/lib/redTags';
 import { renderTextWithMentions } from '@/lib/mentions';
 import { MAX_TAGS, MAX_TAG_LENGTH, MAX_RED_TAGS, MAX_RED_TAG_LENGTH, MAX_COMMENT_LENGTH } from '@/lib/validation';
-import { textBlockHtml } from '@/lib/textBlock';
+import { lastTextBlockId, textBlockClass, textBlockHtml, withEndMark } from '@/lib/textBlock';
 import { isAllowedEmbedUrl } from '@/lib/embed';
 import ContentActions from '@/components/ContentActions';
 import VideoEmbed from '@/components/VideoEmbed';
@@ -387,7 +387,7 @@ export default function ArticleReader({
   }, []);
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    return <div className="min-h-screen flex items-center justify-center">Setting the type...</div>;
   }
 
   if (!article) {
@@ -586,7 +586,13 @@ export default function ArticleReader({
               const marginTop = i === 0 ? '' : prevIsFullBleed && isFullBleed ? 'mt-0' : 'mt-8';
               return (
                 <div key={block.id} className={marginTop}>
-                  <Block block={block} fontSize={fontSize} darkMode={darkMode} articleTitle={article.title} />
+                  <Block
+                    block={block}
+                    fontSize={fontSize}
+                    darkMode={darkMode}
+                    articleTitle={article.title}
+                    isEnd={block.id === lastTextBlockId(article.blocks)}
+                  />
                 </div>
               );
             })
@@ -737,11 +743,11 @@ export default function ArticleReader({
   );
 }
 
-function Block({ block, fontSize, darkMode, articleTitle }: { block: Block; fontSize: number; darkMode: boolean; articleTitle: string }) {
+function Block({ block, fontSize, darkMode, articleTitle, isEnd }: { block: Block; fontSize: number; darkMode: boolean; articleTitle: string; isEnd: boolean }) {
   if (block.type === 'text') {
     return (
       <div
-        className="ed-rich"
+        className={textBlockClass(block.content)}
         style={{
           fontFamily: block.content.fontFamily || 'EB Garamond',
           // The writer's size, scaled by the reader's A- / A+ choice.
@@ -755,7 +761,7 @@ function Block({ block, fontSize, darkMode, articleTitle }: { block: Block; font
           // needed. DOMPurify requires a DOM and would either crash during
           // server rendering or (behind a window-check) render blank on
           // first paint for every visitor, including search engines.
-          __html: textBlockHtml(block.content),
+          __html: isEnd ? withEndMark(textBlockHtml(block.content), darkMode ? '#ffffff' : '#000000') : textBlockHtml(block.content),
         }}
       />
     );

@@ -194,8 +194,8 @@ export default function Newsstand({
   // Only the Feed tab has the cover, and only when there is something on it.
   const split = activeTab === 'Feed' && featuredItems.length > 0;
   // Two cards side by side next to the cover, three when the grid has the page.
-  const grid = `flex flex-col gap-8 max-w-3xl mx-auto lg:grid lg:max-w-none lg:gap-x-6 lg:gap-y-10 lg:items-start ${
-    split ? 'lg:grid-cols-2' : 'lg:grid-cols-3'
+  const grid = `flex flex-col gap-8 max-w-3xl mx-auto lg:grid lg:max-w-none lg:items-start ${
+    split ? 'lg:grid-cols-2 lg:gap-x-12 lg:gap-y-14 lg:px-6' : 'lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10'
   }`;
 
   return (
@@ -253,7 +253,7 @@ export default function Newsstand({
             strips mixed in periodically. */}
         {activeTab === 'Feed' && (
           mixedLoading ? (
-            <div className="text-center py-12">Loading...</div>
+            <div className="text-center py-12">Setting the type...</div>
           ) : feedWithSuggestions.length > 0 ? (
             <div className={grid}>
               {feedWithSuggestions.map((entry, i) => {
@@ -326,14 +326,17 @@ export default function Newsstand({
                     </Link>
 
                     <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-                      <h2 className="text-[21px] font-bold leading-tight self-end">
-                        <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
-                          {article.title}
-                        </Link>
-                      </h2>
-                      <span className="text-sm text-black dark:text-white text-right self-end">
-                        {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
-                      </span>
+                      {/* Title and date have a row to themselves, so a long username below doesn't squeeze the title. */}
+                      <div className="col-span-2 flex items-end justify-between gap-3">
+                        <h2 className="text-[21px] font-bold leading-tight">
+                          <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
+                            {article.title}
+                          </Link>
+                        </h2>
+                        <span className="text-sm text-black dark:text-white text-right shrink-0">
+                          {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
+                        </span>
+                      </div>
 
                       <ContentActions
                         articleId={article.id}
@@ -352,14 +355,14 @@ export default function Newsstand({
               })}
             </div>
           ) : (
-            <p className="text-center text-black dark:text-white py-12">Nothing here yet</p>
+            <p className="text-center text-black dark:text-white py-12">Nothing off the press yet</p>
           )
         )}
 
         {activeTab === 'Feed' && !mixedLoading && hasMore && mixedFeed.length > 0 && (
           <div className="flex justify-center mt-10">
             <button onClick={loadMore} disabled={loadingMore} className="ed-btn disabled:opacity-40">
-              {loadingMore ? 'Loading...' : 'Load more'}
+              {loadingMore ? 'Setting the type...' : 'Load more'}
             </button>
           </div>
         )}
@@ -368,7 +371,7 @@ export default function Newsstand({
         {activeTab === 'Issues' && (
           <div className={grid}>
             {!issuesLoaded ? (
-              <div className="text-center py-12">Loading...</div>
+              <div className="text-center py-12">Setting the type...</div>
             ) : issues.length > 0 ? (
               issues.map((issue) => (
                 <Link key={issue.id} href={`/c/${issue.author.username}/issue/${issue.id}`}>
@@ -398,7 +401,7 @@ export default function Newsstand({
         {/* Articles / AV tabs */}
         {(activeTab === 'Articles' || activeTab === 'AV') && (
           !tabArticlesLoaded ? (
-            <div className="text-center py-12">Loading...</div>
+            <div className="text-center py-12">Setting the type...</div>
           ) : visibleArticles.length > 0 ? (
             <div className={grid}>
               {visibleArticles.map((article: any) => (
@@ -420,14 +423,17 @@ export default function Newsstand({
                   </Link>
 
                   <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-                    <h2 className="text-[21px] font-bold leading-tight self-end">
-                      <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
-                        {article.title}
-                      </Link>
-                    </h2>
-                    <span className="text-sm text-black dark:text-white text-right self-end">
-                      {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
-                    </span>
+                    {/* Title and date have a row to themselves, so a long username below doesn't squeeze the title. */}
+                    <div className="col-span-2 flex items-end justify-between gap-3">
+                      <h2 className="text-[21px] font-bold leading-tight">
+                        <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
+                          {article.title}
+                        </Link>
+                      </h2>
+                      <span className="text-sm text-black dark:text-white text-right shrink-0">
+                        {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
+                      </span>
+                    </div>
 
                     <ContentActions
                       articleId={article.id}
@@ -445,7 +451,7 @@ export default function Newsstand({
               ))}
             </div>
           ) : (
-            <p className="text-center text-black dark:text-white py-12">Nothing here yet</p>
+            <p className="text-center text-black dark:text-white py-12">Nothing off the press yet</p>
           )
         )}
         </div>

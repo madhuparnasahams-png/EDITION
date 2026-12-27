@@ -148,6 +148,19 @@ b, strong, th, h1, h2, h3, h4, h5, h6 {
 .ed-rich a { text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; }
 .ed-rich b { font-weight: 700; }
 
+/* Drop cap, 2 or 3 lines tall. It takes the colour of the letter itself. */
+.ed-dropcap-2, .ed-dropcap-3 { display: flow-root; }
+.ed-dropcap-2::first-letter { float: left; font-size: 3.2em; line-height: 0.85; padding-right: 0.08em; }
+.ed-dropcap-3::first-letter { float: left; font-size: 5em; line-height: 0.82; padding-right: 0.08em; }
+/* Where the browser can size a drop cap to the lines itself, let it. */
+@supports (initial-letter: 2) or (-webkit-initial-letter: 2) {
+  .ed-dropcap-2::first-letter { float: none; font-size: inherit; line-height: inherit; -webkit-initial-letter: 2; initial-letter: 2; padding-right: 0; margin-right: 0.12em; }
+  .ed-dropcap-3::first-letter { float: none; font-size: inherit; line-height: inherit; -webkit-initial-letter: 3; initial-letter: 3; padding-right: 0; margin-right: 0.12em; }
+}
+
+/* End-of-article square. */
+.ed-end { font-size: 0.6em; font-style: normal; text-decoration: none; user-select: none; }
+
 /* Home cover slider: the current dot fills up before moving on. */
 @keyframes ed-dot-fill { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 .ed-dot-fill { animation-name: ed-dot-fill; animation-timing-function: linear; animation-fill-mode: both; }

@@ -124,6 +124,7 @@ export function validateAndCleanBlocks(raw: unknown): BlocksValidationResult {
         fontSize: typeof c.fontSize === 'number' && c.fontSize >= 10 && c.fontSize <= 72 ? c.fontSize : 16,
         html: typeof c.html === 'string' ? sanitizeRichHtml(c.html, MAX_TEXT_BLOCK_LENGTH * 2) : undefined,
         italic: !!c.italic,
+        dropCap: c.dropCap === 2 || c.dropCap === 3 ? c.dropCap : undefined,
         color: typeof c.color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(c.color) ? c.color : undefined,
       };
     } else if (type === 'image') {

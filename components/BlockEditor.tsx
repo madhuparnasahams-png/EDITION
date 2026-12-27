@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowLeft, Plus, Trash2, Eye, ArrowUp, ArrowDown, Type, ImageIcon, Film, Quote, Minus, X } from '@/components/Icons';
-import { textBlockHtml } from '@/lib/textBlock';
+import { lastTextBlockId, textBlockClass, textBlockHtml, withEndMark } from '@/lib/textBlock';
 import { isAllowedEmbedUrl } from '@/lib/embed';
 import VideoEmbed from '@/components/VideoEmbed';
 import TextBlock from './blocks/TextBlock';
@@ -112,7 +112,7 @@ export default function BlockEditor({ blocks, setBlocks }: BlockEditorProps) {
 
       {blocks.length === 0 && (
         <div className="border border-dashed border-black/30 dark:border-white/30 py-12 text-center text-sm text-black/60 dark:text-white/60 animate-fade-in">
-          Nothing here yet. Add your first block below.
+          Nothing off the press yet. Add your first block below.
         </div>
       )}
 
@@ -212,6 +212,7 @@ export default function BlockEditor({ blocks, setBlocks }: BlockEditorProps) {
 }
 
 function Preview({ blocks }: { blocks: Block[] }) {
+  const endId = lastTextBlockId(blocks);
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       {blocks.map((block, i) => {
@@ -223,16 +224,17 @@ function Preview({ blocks }: { blocks: Block[] }) {
           <div key={block.id} className={marginTop}>
             {block.type === 'text' && (
               <div
-                className="ed-rich"
+                className={textBlockClass(block.content)}
                 style={{
                   fontFamily: block.content.fontFamily || 'EB Garamond',
                   fontSize: ((block.content.fontSize || 16) / 16) + 'rem',
                           fontStyle: block.content.italic ? 'italic' : 'normal',
-                  color: block.content.color && block.content.color !== '#000000' ? block.content.color : '#2c2c27',
+                  // No set colour: follow the theme, so dark mode stays readable.
+                  color: block.content.color && block.content.color !== '#000000' ? block.content.color : undefined,
                 }}
                 dangerouslySetInnerHTML={{
                   // Already safe HTML - see plainTextToSafeHtml's own comment.
-                  __html: textBlockHtml(block.content),
+                  __html: block.id === endId ? withEndMark(textBlockHtml(block.content), 'inherit') : textBlockHtml(block.content),
                 }}
               />
             )}

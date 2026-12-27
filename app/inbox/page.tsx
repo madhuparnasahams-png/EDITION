@@ -43,7 +43,7 @@ export default function InboxPage() {
       <main className="px-4 py-5 max-w-2xl mx-auto">
         <h1 className="text-2xl font-bold mb-6">Inbox</h1>
         {items === null ? (
-          <p className="text-center py-12 opacity-60">Loading...</p>
+          <p className="text-center py-12 opacity-60">Setting the type...</p>
         ) : items.length === 0 ? (
           <p className="text-center py-12">Nothing yet. When someone tags you with @ it shows up here.</p>
         ) : (

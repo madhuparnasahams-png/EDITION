@@ -192,7 +192,7 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
   }, [activeTab, username, commLoaded]);
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    return <div className="min-h-screen flex items-center justify-center">Setting the type...</div>;
   }
 
   if (!creator) {
@@ -395,7 +395,7 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
                 ))
             ) : (
               <div className="text-center text-black dark:text-white flex flex-col items-center gap-5 pt-16">
-                <p>Nothing here yet</p>
+                <p>Nothing off the press yet</p>
                 {isOwnSpread && (
                   <Link href={activeTab === 'AV' ? '/dashboard?format=av' : '/dashboard?format=article'} className="ed-btn">
                     {activeTab === 'AV' ? 'Create AV' : 'Create an article'}

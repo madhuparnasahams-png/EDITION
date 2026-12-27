@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { Menu, Search, Mail, X } from '@/components/Icons';
 import SlidingTabs from '@/components/SlidingTabs';
+import Dateline from '@/components/Dateline';
 
 interface NavProps {
   tabs?: string[];
@@ -59,7 +60,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
   return (
     <>
       <nav className="border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-black z-50">
-        <div className="relative px-4 py-4 grid grid-cols-3 items-center">
+        <div className="relative px-4 py-3 grid grid-cols-3 items-center">
           {/* Hamburger */}
           <div className="flex justify-start">
             <button
@@ -75,9 +76,12 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
           {/* Logo - truly centered via grid, not flex justify-between (which
               only centers when both side columns happen to be equal width,
               and the right side changes width between signed-in/out) */}
-          <Link href="/" className="text-2xl font-bold text-black dark:text-white text-center">
-            Edition
-          </Link>
+          <div className="flex flex-col items-center min-w-0">
+            <Link href="/" className="text-2xl leading-7 font-bold text-black dark:text-white">
+              Edition
+            </Link>
+            <Dateline />
+          </div>
 
           {/* Search only - sign in/up/out all live in the hamburger menu,
               keeping this row uncluttered regardless of auth state. */}

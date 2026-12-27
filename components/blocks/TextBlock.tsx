@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { textBlockHtml } from '@/lib/textBlock';
+import { textBlockClass, textBlockHtml } from '@/lib/textBlock';
 
 const FONT_OPTIONS = ['EB Garamond', 'Playfair Display', 'Lora', 'Cormorant Garamond', 'Special Elite', 'Caveat'];
 
@@ -12,6 +12,7 @@ interface TextBlockProps {
     fontFamily?: string;
     fontSize?: number;
     italic?: boolean;
+    dropCap?: 2 | 3;
   };
   onUpdate: (content: any) => void;
 }
@@ -207,6 +208,16 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
           min={10}
           max={72}
         />
+        <select
+          aria-label="Drop cap"
+          value={content.dropCap || ''}
+          onChange={(e) => onUpdate({ ...content, dropCap: e.target.value ? Number(e.target.value) : undefined })}
+          className="border border-gray-300 dark:border-gray-700 bg-transparent px-2 py-1"
+        >
+          <option value="">No drop cap</option>
+          <option value="2">Drop cap: 2 lines</option>
+          <option value="3">Drop cap: 3 lines</option>
+        </select>
         {tools.map((t) => (
           <button
             key={t.name}
@@ -249,7 +260,7 @@ export default function TextBlock({ content, onUpdate }: TextBlockProps) {
           fontSize: (content.fontSize || 16) / 16 + 'rem',
           fontStyle: content.italic ? 'italic' : 'normal',
         }}
-        className="ed-rich w-full border-b border-black/15 dark:border-white/20 bg-transparent text-black dark:text-white py-2 focus:outline-none focus:border-black dark:focus:border-white transition-colors min-h-[8rem] whitespace-pre-wrap break-words empty:before:content-[attr(data-placeholder)] empty:before:opacity-40"
+        className={`${textBlockClass(content)} w-full border-b border-black/15 dark:border-white/20 bg-transparent text-black dark:text-white py-2 focus:outline-none focus:border-black dark:focus:border-white transition-colors min-h-[8rem] whitespace-pre-wrap break-words empty:before:content-[attr(data-placeholder)] empty:before:opacity-40`}
       />
     </div>
   );

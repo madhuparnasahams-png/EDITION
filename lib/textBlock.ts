@@ -83,3 +83,30 @@ export function textBlockHtml(content: { text?: string; html?: string }): string
   if (typeof content.html === 'string' && content.html) return sanitizeRichHtml(content.html);
   return plainTextToSafeHtml(content.text || '');
 }
+
+// Class for a writer's drop cap. The colour of the first letter comes from the
+// normal colour picker; otherwise it is the same ink as the rest.
+export function textBlockClass(content: { dropCap?: number }): string {
+  return content.dropCap === 2 || content.dropCap === 3 ? `ed-rich ed-dropcap-${content.dropCap}` : 'ed-rich';
+}
+
+// Puts the end-of-article square right after the last words of a piece of rich
+// html: ahead of any trailing blank lines, and inside a closing heading so it
+// stays on the same line. `html` must already be sanitised.
+export function withEndMark(html: string, color: string): string {
+  const tail = html.match(/(?:<br>|\s|&nbsp;|<\/(?:b|i|u|span|a|h2|h3)>)*$/)![0];
+  const body = html.slice(0, html.length - tail.length);
+  const closers: string[] = tail.match(/<\/\w+>/g) || [];
+  const mark = `&nbsp;<span class="ed-end" style="color:${color}" aria-hidden="true">&#9632;</span>`;
+  const heading = closers.findIndex((t) => t === '</h2>' || t === '</h3>');
+  const at = heading === -1 ? closers.length : heading;
+  return body + closers.slice(0, at).join('') + mark + closers.slice(at).join('');
+}
+
+// The id of the last block that has words in it, if any.
+export function lastTextBlockId(blocks: { id: string; type: string; content: any }[]): string | undefined {
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (blocks[i].type === 'text' && blocks[i].content?.text?.trim()) return blocks[i].id;
+  }
+  return undefined;
+}

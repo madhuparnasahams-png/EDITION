@@ -85,7 +85,7 @@ export default function ImageBlock({ content, onUpdate }: ImageBlockProps) {
           checked={content.fullBleed || false}
           onChange={(e) => onUpdate({ ...content, fullBleed: e.target.checked })}
         />
-        Full-bleed (edge-to-edge, webtoon-style)
+        Full-bleed (edge-to-edge)
       </label>
     </div>
   );

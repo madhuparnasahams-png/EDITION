@@ -120,7 +120,7 @@ export default function Cache() {
             <SignInPrompt message="Sign in to start saving pieces to your cache." />
           ) : null
         ) : loading ? (
-          <p className="text-center text-black dark:text-white mt-12">Loading...</p>
+          <p className="text-center text-black dark:text-white mt-12">Setting the type...</p>
         ) : filtered.length === 0 ? (
           <p className="text-center text-black dark:text-white mt-12">Nothing saved here yet</p>
         ) : (

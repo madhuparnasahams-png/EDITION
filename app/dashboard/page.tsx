@@ -398,7 +398,7 @@ function DashboardInner() {
   if (!ready) {
     return (
       <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white flex items-center justify-center">
-        <p>{loadError || 'Loading...'}</p>
+        <p>{loadError || 'Setting the type...'}</p>
       </div>
     );
   }
@@ -424,7 +424,7 @@ function DashboardInner() {
       )}
 
       {/* Editor Header */}
-      <div className="border-b border-gray-200 dark:border-gray-800 sticky top-16 bg-white dark:bg-black z-40">
+      <div className="border-b border-gray-200 dark:border-gray-800 sticky top-[4.3rem] bg-white dark:bg-black z-40">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex-1">
             {/* Format was already chosen on /create - show it as a plain
@@ -565,7 +565,7 @@ function DashboardInner() {
           Group this piece into an Issue to publish it as a chapter with prev/next navigation.
         </p>
         {issuesLoading ? (
-          <p className="text-xs text-black dark:text-white">Loading your issues...</p>
+          <p className="text-xs text-black dark:text-white">Setting the type...</p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <select
