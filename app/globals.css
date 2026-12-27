@@ -28,7 +28,9 @@
   /* Bigger type on desktop. Everything sized in rem scales with this. */
   html { font-size: 16px; scrollbar-gutter: stable; }
   @media (min-width: 1024px) { html { font-size: 18px; } }
-  @media (min-width: 1536px) { html { font-size: 20px; } }
+  /* Laptops and desktops get the roomier, bigger look (like 125% zoom). */
+  @media (min-width: 1280px) and (min-height: 760px) { html { font-size: 22px; } }
+  @media (min-width: 1800px) and (min-height: 900px) { html { font-size: 24px; } }
 
   * {
     box-sizing: border-box;

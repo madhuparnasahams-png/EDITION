@@ -75,13 +75,18 @@ export default function FeaturedCarousel({ items }: { items: FeaturedItemData[] 
 
           const inner = (
             <>
-              <div
-                className="w-full aspect-[4/5] sm:aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-0 bg-cover bg-center bg-[#2c2c27]"
-                style={{ backgroundImage: image ? `url(${JSON.stringify(image)})` : undefined }}
-              />
+              {/* Always the same 4:5 shape as an article thumbnail. On wide
+                  screens it is as big as it can be while the words under it
+                  still fit in the frame. */}
+              <div className="w-full lg:basis-[125cqw] lg:min-h-0 lg:[container-type:size]">
+                <div
+                  className="mx-auto aspect-[4/5] w-full max-w-[56dvh] lg:max-w-none lg:w-[min(100cqw,80cqh)] bg-cover bg-center bg-[#2c2c27]"
+                  style={{ backgroundImage: image ? `url(${JSON.stringify(image)})` : undefined }}
+                />
+              </div>
               {title && (
-                <div className="pt-3 text-center">
-                  <h2 className="text-2xl lg:text-3xl font-bold leading-tight line-clamp-2">{title}</h2>
+                <div className="pt-3 text-center shrink-0">
+                  <h2 className="text-2xl lg:text-3xl xl:text-[1.6rem] font-bold leading-tight line-clamp-2">{title}</h2>
                   {isArticle && item.article!.description && (
                     <p className="text-sm mt-1 line-clamp-2">{item.article!.description}</p>
                   )}
@@ -90,7 +95,7 @@ export default function FeaturedCarousel({ items }: { items: FeaturedItemData[] 
               )}
             </>
           );
-          const cls = 'w-full flex-shrink-0 snap-center flex flex-col min-h-0';
+          const cls = 'w-full flex-shrink-0 snap-center flex flex-col min-h-0 lg:[container-type:size]';
           const hidden = i !== current;
 
           if (!href) return <div key={item.id} className={cls}>{inner}</div>;

@@ -204,10 +204,10 @@ export default function Newsstand({
       <Nav tabs={[...TABS]} activeTab={activeTab} onTabChange={(t) => setActiveTab(t as TabType)} />
 
       {/* Main Content */}
-      <main className="max-w-[1500px] mx-auto px-4 lg:px-10 pt-4 pb-12">
+      <main className="max-w-[1500px] xl:max-w-[1800px] mx-auto px-4 lg:px-10 pt-4 pb-12">
         {/* Wide screens: the cover stays on the left while the feed scrolls on
             the right. Narrower screens: one column, and it all scrolls. */}
-        <div className={split ? 'lg:grid lg:grid-cols-[38fr_62fr] lg:gap-10 lg:items-start' : undefined}>
+        <div className={split ? 'lg:grid lg:grid-cols-[38fr_62fr] lg:gap-10 lg:items-start lg:pl-8' : undefined}>
         {split && (
           <div className="mb-10 lg:mb-0 lg:sticky lg:top-[9rem] lg:h-[calc(100dvh-10rem)]">
             <FeaturedCarousel items={featuredItems} />
@@ -278,7 +278,7 @@ export default function Newsstand({
                         )}
                       </div>
                       <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3">
-                        <h2 className="text-[21px] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
+                        <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
                         <span className="text-sm text-black dark:text-white text-right self-center whitespace-nowrap">
                           {issue.itemCount} {issue.itemCount === 1 ? 'piece' : 'pieces'}
                         </span>
@@ -328,7 +328,7 @@ export default function Newsstand({
                     <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
                       {/* Title and date have a row to themselves, so a long username below doesn't squeeze the title. */}
                       <div className="col-span-2 flex items-end justify-between gap-3">
-                        <h2 className="text-[21px] font-bold leading-tight">
+                        <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight">
                           <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
                             {article.title}
                           </Link>
@@ -384,7 +384,7 @@ export default function Newsstand({
                     )}
                   </div>
                   <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3">
-                    <h2 className="text-[21px] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
+                    <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
                     <span className="text-sm text-black dark:text-white text-right self-center whitespace-nowrap">
                       {issue.itemCount} {issue.itemCount === 1 ? 'piece' : 'pieces'}
                     </span>
@@ -425,7 +425,7 @@ export default function Newsstand({
                   <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
                     {/* Title and date have a row to themselves, so a long username below doesn't squeeze the title. */}
                     <div className="col-span-2 flex items-end justify-between gap-3">
-                      <h2 className="text-[21px] font-bold leading-tight">
+                      <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight">
                         <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
                           {article.title}
                         </Link>

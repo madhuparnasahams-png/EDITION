@@ -19,5 +19,5 @@ export default function Dateline() {
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
 
-  return <p className="h-4 text-[11px] leading-4 whitespace-nowrap text-black dark:text-white opacity-60">{today}</p>;
+  return <p className="h-4 text-[11px] xl:text-[13px] leading-4 whitespace-nowrap text-black dark:text-white opacity-60">{today}</p>;
 }
