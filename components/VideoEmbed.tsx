@@ -46,7 +46,7 @@ export default function VideoEmbed({ url, fullBleed, darkMode }: VideoEmbedProps
 
   if (fullBleed) {
     return (
-      <div ref={containerRef} className="relative left-1/2 -translate-x-1/2 w-screen aspect-video bg-gray-100 dark:bg-gray-900">
+      <div ref={containerRef} className="relative left-1/2 -translate-x-1/2 w-screen lg:pointer-fine:w-[min(960px,100vw)] aspect-video bg-gray-100 dark:bg-gray-900">
         {triggered && (
           <iframe
             src={src}

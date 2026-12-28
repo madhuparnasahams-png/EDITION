@@ -25,7 +25,15 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export const viewport = { themeColor: "#f8f8f2" };
+export const viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f9f7ed" },
+    { media: "(prefers-color-scheme: dark)", color: "#2c2c27" },
+  ],
+};
+
+// Runs before the page is drawn, so dark-mode readers never see a light flash.
+const themeScript = `try{var t=localStorage.getItem('edition-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -36,6 +44,7 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en" suppressHydrationWarning>
         <head>
+          <script dangerouslySetInnerHTML={{ __html: themeScript }} />
           <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Playfair+Display:wght@400;500&family=Lora:wght@400;500&family=Cormorant+Garamond:wght@400;500&family=Special+Elite&family=Caveat:wght@400;500&display=swap" rel="stylesheet" />
         </head>
         <body className="bg-white text-black dark:bg-black dark:text-white transition-colors">

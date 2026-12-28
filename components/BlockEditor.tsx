@@ -214,7 +214,7 @@ export default function BlockEditor({ blocks, setBlocks }: BlockEditorProps) {
 function Preview({ blocks }: { blocks: Block[] }) {
   const endId = lastTextBlockId(blocks);
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <div className="ed-reader max-w-3xl mx-auto px-4 py-12">
       {blocks.map((block, i) => {
         const prevBlock = blocks[i - 1];
         const isFullBleed = block.type === 'image' && block.content.fullBleed;
@@ -239,7 +239,7 @@ function Preview({ blocks }: { blocks: Block[] }) {
               />
             )}
             {block.type === 'image' && block.content.url && (
-              <div className={isFullBleed ? 'relative left-1/2 -translate-x-1/2 w-screen' : 'relative'}>
+              <div className={isFullBleed ? 'relative left-1/2 -translate-x-1/2 w-screen lg:pointer-fine:w-[min(960px,100vw)]' : 'relative'}>
                 <img
                   src={block.content.url}
                   alt={block.content.alt || ''}

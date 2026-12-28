@@ -9,7 +9,7 @@
   /* Edition's two base colours. Every bg-black / text-white / border-black
      etc. in the app resolves to these, in light and dark mode. */
   --color-black: #2c2c27;
-  --color-white: #f8f8f2;
+  --color-white: #f9f7ed;
 
   /* Neutral greys, warmed to sit on the cream and charcoal above. */
   --color-gray-50: #f1f1ea;
@@ -31,6 +31,9 @@
   /* Laptops and desktops get the roomier, bigger look (like 125% zoom). */
   @media (min-width: 1280px) and (min-height: 760px) { html { font-size: 22px; } }
   @media (min-width: 1800px) and (min-height: 900px) { html { font-size: 24px; } }
+  /* Reading a piece stays at its natural size: a 736px text column, with
+     full-bleed pictures a fixed 960px on computers. */
+  html:has(.ed-reader) { font-size: 16px; }
 
   * {
     box-sizing: border-box;
@@ -168,3 +171,34 @@ b, strong, th, h1, h2, h3, h4, h5, h6 {
 .ed-dot-fill { animation-name: ed-dot-fill; animation-timing-function: linear; animation-fill-mode: both; }
 /* No automatic sliding for people who ask for less motion. */
 @media (prefers-reduced-motion: reduce) { .ed-dot-fill { animation: none; } }
+
+/* ---- Paper background ----------------------------------------------------
+   One sheet that stays still while the page moves over it. It is a fixed
+   layer (not background-attachment: fixed, which iPhones ignore). The header
+   draws the same sheet at the same size and place, so they line up exactly.
+   --paper-ratio is the picture's width / height. */
+:root { --paper: url('/bg/paper-light-tall.webp'); --paper-ratio: 0.5716; }
+:root.dark { --paper: url('/bg/paper-dark-tall.webp'); --paper-ratio: 0.6631; }
+@media (orientation: landscape) {
+  :root { --paper: url('/bg/paper-light-wide.webp'); --paper-ratio: 1.4294; }
+  :root.dark { --paper: url('/bg/paper-dark-wide.webp'); --paper-ratio: 1.4286; }
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+}
+body::before, nav.ed-masthead {
+  background-image: var(--paper);
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: max(100%, calc(100lvh * var(--paper-ratio))) auto;
+}
+/* Page wrappers let the paper show through. */
+.min-h-screen.bg-white, .min-h-screen.bg-black, .min-h-screen.dark\:bg-black { background-color: transparent; }

@@ -195,7 +195,7 @@ export default function Newsstand({
   const split = activeTab === 'Feed' && featuredItems.length > 0;
   // Two cards side by side next to the cover, three when the grid has the page.
   const grid = `flex flex-col gap-8 max-w-3xl mx-auto lg:grid lg:max-w-none lg:items-start ${
-    split ? 'lg:grid-cols-2 lg:gap-x-12 lg:gap-y-14 lg:px-6' : 'lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10'
+    split ? 'lg:grid-cols-2 lg:gap-x-10 lg:gap-y-10 lg:px-6 xl:gap-x-12 xl:px-8' : 'lg:grid-cols-3 lg:gap-x-16 lg:gap-y-10 lg:px-10'
   }`;
 
   return (
@@ -204,12 +204,12 @@ export default function Newsstand({
       <Nav tabs={[...TABS]} activeTab={activeTab} onTabChange={(t) => setActiveTab(t as TabType)} />
 
       {/* Main Content */}
-      <main className="max-w-[1500px] xl:max-w-[1800px] mx-auto px-4 lg:px-10 pt-4 pb-12">
+      <main className="max-w-[1500px] xl:max-w-[1800px] mx-auto px-4 lg:px-10 pt-4 lg:pt-8 pb-12">
         {/* Wide screens: the cover stays on the left while the feed scrolls on
             the right. Narrower screens: one column, and it all scrolls. */}
-        <div className={split ? 'lg:grid lg:grid-cols-[38fr_62fr] lg:gap-10 lg:items-start lg:pl-8' : undefined}>
+        <div className={split ? 'lg:grid lg:grid-cols-[clamp(38%,calc((100dvh-16.25rem)*0.8),46%)_minmax(0,1fr)] lg:gap-10 lg:items-start lg:pl-8' : undefined}>
         {split && (
-          <div className="mb-10 lg:mb-0 lg:sticky lg:top-[9rem] lg:h-[calc(100dvh-10rem)]">
+          <div className="mb-10 lg:mb-0 lg:sticky lg:top-[9.75rem] lg:h-[calc(100dvh-10.5rem)]">
             <FeaturedCarousel items={featuredItems} />
           </div>
         )}
@@ -278,7 +278,7 @@ export default function Newsstand({
                         )}
                       </div>
                       <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3">
-                        <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
+                        <h2 className="text-[21px] xl:text-[1.05rem] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
                         <span className="text-sm text-black dark:text-white text-right self-center whitespace-nowrap">
                           {issue.itemCount} {issue.itemCount === 1 ? 'piece' : 'pieces'}
                         </span>
@@ -326,14 +326,14 @@ export default function Newsstand({
                     </Link>
 
                     <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-                      {/* Title and date have a row to themselves, so a long username below doesn't squeeze the title. */}
-                      <div className="col-span-2 flex items-end justify-between gap-3">
-                        <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight">
+                      {/* The title gets the full width of the card, with the date under it. */}
+                      <div className="col-span-2 flex flex-col gap-1">
+                        <h2 className="text-[21px] xl:text-[1.05rem] font-bold leading-tight">
                           <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
                             {article.title}
                           </Link>
                         </h2>
-                        <span className="text-sm text-black dark:text-white text-right shrink-0">
+                        <span className="text-sm text-black/60 dark:text-white/60">
                           {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
                         </span>
                       </div>
@@ -384,7 +384,7 @@ export default function Newsstand({
                     )}
                   </div>
                   <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3">
-                    <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
+                    <h2 className="text-[21px] xl:text-[1.05rem] font-bold leading-tight hover:opacity-60">{issue.title}</h2>
                     <span className="text-sm text-black dark:text-white text-right self-center whitespace-nowrap">
                       {issue.itemCount} {issue.itemCount === 1 ? 'piece' : 'pieces'}
                     </span>
@@ -423,14 +423,14 @@ export default function Newsstand({
                   </Link>
 
                   <div className="w-[70%] lg:w-full mx-auto grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-                    {/* Title and date have a row to themselves, so a long username below doesn't squeeze the title. */}
-                    <div className="col-span-2 flex items-end justify-between gap-3">
-                      <h2 className="text-[21px] xl:text-[1.17rem] font-bold leading-tight">
+                    {/* The title gets the full width of the card, with the date under it. */}
+                    <div className="col-span-2 flex flex-col gap-1">
+                      <h2 className="text-[21px] xl:text-[1.05rem] font-bold leading-tight">
                         <Link href={`/c/${article.author.username}/p/${article.slug}`} className="hover:opacity-60">
                           {article.title}
                         </Link>
                       </h2>
-                      <span className="text-sm text-black dark:text-white text-right shrink-0">
+                      <span className="text-sm text-black/60 dark:text-white/60">
                         {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
                       </span>
                     </div>

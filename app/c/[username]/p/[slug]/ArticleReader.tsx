@@ -414,7 +414,7 @@ export default function ArticleReader({
       </div>
 
       {/* Article Content */}
-      <article className="max-w-3xl mx-auto px-4 py-12">
+      <article className="ed-reader max-w-3xl mx-auto px-4 py-12">
         {article.takenDown && (article.isAuthor || article.isAdmin) && (
           <div className="border border-red-700 text-red-700 text-sm p-4 mb-8 animate-slide-down">
             <strong>Taken down by Edition.</strong> Hidden from public view; only visible to {article.isAuthor ? 'you' : 'you and the author'}.
@@ -753,7 +753,7 @@ function Block({ block, fontSize, darkMode, articleTitle, isEnd }: { block: Bloc
           // The writer's size, scaled by the reader's A- / A+ choice.
           fontSize: ((block.content.fontSize || 16) / 16) * (fontSize / 16) + 'rem',
           fontStyle: block.content.italic ? 'italic' : 'normal',
-          color: darkMode ? '#f8f8f2' : (block.content.color && block.content.color !== '#000000' ? block.content.color : '#2c2c27'),
+          color: darkMode ? '#f9f7ed' : (block.content.color && block.content.color !== '#000000' ? block.content.color : '#2c2c27'),
         }}
         dangerouslySetInnerHTML={{
           // plainTextToSafeHtml fully escapes <, >, & before converting
@@ -770,7 +770,7 @@ function Block({ block, fontSize, darkMode, articleTitle, isEnd }: { block: Bloc
   if (block.type === 'image') {
     const fullBleed = block.content.fullBleed;
     return (
-      <figure className={fullBleed ? 'relative left-1/2 -translate-x-1/2 w-screen' : 'relative'}>
+      <figure className={fullBleed ? 'relative left-1/2 -translate-x-1/2 w-screen lg:pointer-fine:w-[min(960px,100vw)]' : 'relative'}>
         <img
           src={block.content.url}
           // Author's own description when given; otherwise something meaningful for search and screen readers.

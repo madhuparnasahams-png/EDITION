@@ -59,7 +59,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
 
   return (
     <>
-      <nav className="border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-black z-50">
+      <nav className="ed-masthead border-b border-gray-200 dark:border-gray-800 sticky top-0 bg-white dark:bg-black z-50">
         <div className="relative px-4 py-3 grid grid-cols-3 items-center">
           {/* Hamburger */}
           <div className="flex justify-start">

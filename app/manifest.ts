@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'A newsstand for reading and publishing articles, audio and video.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f8f8f2',
-    theme_color: '#f8f8f2',
+    background_color: '#f9f7ed',
+    theme_color: '#f9f7ed',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
