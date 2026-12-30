@@ -2,7 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import { createMentions } from '@/lib/mentions';
-import { isSafeHttpUrl, cleanTitle, cleanDescription, cleanTags, cleanRedTags, validateAndCleanBlocks, MAX_URL_LENGTH } from '@/lib/validation';
+import { isUploadedImageUrl, cleanTitle, cleanDescription, cleanTags, cleanRedTags, validateAndCleanBlocks, MAX_URL_LENGTH } from '@/lib/validation';
 
 // GET /api/articles
 export async function GET(request: NextRequest) {
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
     // Article at least gets a thumbnail instead of a permanent placeholder.
     const cleanBlocks = blocksResult.blocks || [];
     let featuredImage: string | null = null;
-    if (isSafeHttpUrl(typeof manualThumbnail === 'string' ? manualThumbnail.trim() : null)) {
+    if (isUploadedImageUrl(typeof manualThumbnail === 'string' ? manualThumbnail.trim() : null)) {
       featuredImage = manualThumbnail.trim();
     } else {
       const firstImageBlock = cleanBlocks.find((b: any) => b?.type === 'image' && b?.content?.url);

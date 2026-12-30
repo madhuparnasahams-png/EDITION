@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
-import { isSafeHttpUrl } from '@/lib/validation';
+import { isUploadedImageUrl } from '@/lib/validation';
 
 const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 const MAX_BIO_LENGTH = 280;
@@ -42,6 +42,11 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const owner = await prisma.user.findUnique({ where: { clerkId: userId }, select: { hiddenByAdmin: true } });
+    if (owner?.hiddenByAdmin) {
+      return NextResponse.json({ error: 'Your account is under review' }, { status: 403 });
+    }
+
     const body = await request.json();
     const { bio, tagline, avatar, cardColor } = body;
 
@@ -65,8 +70,8 @@ export async function PATCH(request: NextRequest) {
     // not an arbitrary string, so a bare type check is enough here; the
     // upload route already validated the actual file.
     if (avatar !== undefined) {
-      if (avatar !== null && !isSafeHttpUrl(avatar)) {
-        return NextResponse.json({ error: 'avatar must be a URL string or null' }, { status: 400 });
+      if (avatar !== null && !isUploadedImageUrl(avatar)) {
+        return NextResponse.json({ error: 'Profile pictures must be uploaded, not linked' }, { status: 400 });
       }
       data.avatar = avatar || null;
     }

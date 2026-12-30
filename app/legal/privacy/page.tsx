@@ -18,8 +18,9 @@ const SECTIONS: LegalSection[] = [
     heading: 'What we collect',
     body: [
       'Account details: your username and the email address and sign-in details you give when you sign up, handled by our sign-in provider.',
-      'What you add: profile details, avatar, articles, images, comments, likes, follows, Cache items, reading progress and reports you file.',
+      'What you add: profile details, avatar, articles, images, community posts, issues, comments, likes, follows, Cache items, reading progress and reports you file.',
       'Basic technical data that hosting systems record automatically, such as request logs.',
+      'When you use the Contact form, a scrambled form of your IP address, used only to limit spam.',
       'We do not collect payment details, because Edition has no payments.',
     ],
   },
@@ -48,6 +49,14 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
+    heading: 'Reports and removal',
+    body: [
+      'When you report something we keep your report, the reason and your account name so that we can review it. The person you report is not told who reported them.',
+      'We may hide or remove any content, as described in the Terms of Service. Hidden content is kept, not erased, while it is reviewed. Content you delete yourself is removed from Edition, apart from copies in backups.',
+      'Images and profile pictures must be uploaded to Edition. Links to pictures on other websites are not accepted.',
+    ],
+  },
+  {
     heading: 'Notices to you',
     body: [
       'We tell you about moderation actions, such as a hidden account or a taken-down article, through your Inbox on Edition. We do not send these by email.',
@@ -70,7 +79,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: 'How long we keep it',
     body: [
-      'We keep your data while your account exists. When you delete your account, your Spread, articles, comments and Cache are removed. Copies held in our database provider\'s backups are overwritten as its routine backup cycle expires. Messages sent through the Contact page are kept for as long as we need them to reply and keep a record.',
+      'We keep your data while your account exists. When you delete your account, your Spread, articles, comments and Cache are removed. Copies held in our database provider\'s backups are overwritten as its routine backup cycle expires. Messages sent through the Contact page are kept for as long as we need them to reply and keep a record. The scrambled IP address saved with a message stops counting after one hour and is erased the next time anyone uses the form.',
     ],
   },
   {
@@ -97,7 +106,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      updated="19 October 2026"
+      updated="30 December 2026"
       intro="This explains what Edition collects about you, why, and what you can do about it."
       sections={SECTIONS}
     />

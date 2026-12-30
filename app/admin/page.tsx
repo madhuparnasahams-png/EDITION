@@ -21,12 +21,22 @@ interface Report {
     takedownReason?: string;
     author: { username: string };
   } | null;
+  commPost: { id: string; text: string; takenDown: boolean; author: { username: string } } | null;
+  issue: { id: string; title: string; takenDown: boolean; author: { username: string } } | null;
   comment: {
     id: string;
     text: string;
     author: { username: string };
     article: { slug: string; title: string; author: { username: string } };
   } | null;
+}
+
+interface HiddenItem {
+  id: string;
+  kind: 'post' | 'issue';
+  label: string;
+  takedownReason: string | null;
+  author: { username: string };
 }
 
 interface AccountRow {
@@ -41,7 +51,7 @@ export default function AdminPage() {
 }
 
 function AdminInner({ lock }: { lock: () => void }) {
-  const [tab, setTab] = useState<'reports' | 'messages' | 'accounts'>('reports');
+  const [tab, setTab] = useState<'reports' | 'hidden' | 'messages' | 'accounts'>('reports');
   const [messages, setMessages] = useState<Message[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(true);
   const [reports, setReports] = useState<Report[]>([]);
@@ -182,6 +192,44 @@ function AdminInner({ lock }: { lock: () => void }) {
     }
   };
 
+  // Community posts and issues: hide, restore or delete.
+  const [hiddenItems, setHiddenItems] = useState<HiddenItem[]>([]);
+  useEffect(() => {
+    if (tab !== 'hidden') return;
+    fetch('/api/admin/hidden').then(async (res) => {
+      if (await guard(res)) return;
+      if (res.ok) setHiddenItems(await res.json());
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  const moderate = async (kind: 'post' | 'issue', id: string, action: 'hide' | 'restore' | 'delete') => {
+    let reason = '';
+    if (action === 'hide') {
+      reason = window.prompt('Reason for takedown (shown to the author):', 'Taken down by Edition') || '';
+      if (!reason.trim()) return;
+    }
+    if (action === 'delete' && !window.confirm('Delete this permanently?')) return;
+    setActioningId(id);
+    try {
+      const res =
+        action === 'delete'
+          ? await fetch(`/api/${kind}s/${id}`, { method: 'DELETE' })
+          : await fetch(`/api/admin/${kind}s/${id}/takedown`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ takenDown: action === 'hide', reason }),
+            });
+      if (await guard(res)) return;
+      if (!res.ok) return alert('That did not work');
+      if (action !== 'hide') setHiddenItems((all) => all.filter((h) => h.id !== id));
+      const fresh = await fetch('/api/admin/reports');
+      if (fresh.ok) setReports(await fresh.json());
+    } finally {
+      setActioningId(null);
+    }
+  };
+
   const toggleAccountHidden = async (acc: AccountRow) => {
     const next = !acc.hiddenByAdmin;
     if (next && !window.confirm(`Hide @${acc.username} and all their content from public view? They will be told in their Inbox.`)) return;
@@ -223,7 +271,7 @@ function AdminInner({ lock }: { lock: () => void }) {
         </div>
 
         <div className="flex gap-4 mb-6 border-b border-gray-200 dark:border-gray-800">
-          {(['reports', 'messages', 'accounts'] as const).map((t) => (
+          {(['reports', 'hidden', 'messages', 'accounts'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -273,6 +321,14 @@ function AdminInner({ lock }: { lock: () => void }) {
                             </Link>
                             <div className="text-xs mt-0.5">by {r.article.author.username} · reported by {r.reporter.username}</div>
                           </>
+                        ) : r.commPost || r.issue ? (
+                          <>
+                            <div className="text-[10px] font-bold uppercase tracking-wide mb-1">{r.commPost ? 'Community post' : 'Issue'}</div>
+                            <p className="text-sm break-words whitespace-pre-wrap">{r.commPost ? r.commPost.text : r.issue!.title}</p>
+                            <div className="text-xs mt-1">
+                              by {(r.commPost ?? r.issue)!.author.username} · reported by {r.reporter.username}
+                            </div>
+                          </>
                         ) : r.comment ? (
                           <>
                             <div className="text-[10px] font-bold uppercase tracking-wide mb-1">Comment</div>
@@ -316,6 +372,24 @@ function AdminInner({ lock }: { lock: () => void }) {
                           {r.article.takenDown ? 'Restore' : 'Take Down'}
                         </button>
                       )}
+                      {(r.commPost || r.issue) && (
+                        <>
+                          <button
+                            onClick={() => moderate(r.commPost ? 'post' : 'issue', (r.commPost ?? r.issue)!.id, (r.commPost ?? r.issue)!.takenDown ? 'restore' : 'hide')}
+                            disabled={actioningId === (r.commPost ?? r.issue)!.id}
+                            className="text-xs font-semibold px-3 py-1.5 border border-gray-300 dark:border-gray-700 hover:border-black dark:hover:border-white disabled:opacity-40"
+                          >
+                            {(r.commPost ?? r.issue)!.takenDown ? 'Restore' : 'Hide'}
+                          </button>
+                          <button
+                            onClick={() => moderate(r.commPost ? 'post' : 'issue', (r.commPost ?? r.issue)!.id, 'delete')}
+                            disabled={actioningId === (r.commPost ?? r.issue)!.id}
+                            className="text-xs font-semibold px-3 py-1.5 bg-red-700 text-white hover:opacity-80 disabled:opacity-40"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                       {r.comment && (
                         <button
                           onClick={() => deleteReportedComment(r)}
@@ -329,6 +403,28 @@ function AdminInner({ lock }: { lock: () => void }) {
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'hidden' && (
+          <div className="animate-fade-in">
+            <p className="text-xs mb-3 opacity-70">Community posts and issues you have hidden. Hidden articles are restored from their own page or from Reports.</p>
+            {hiddenItems.length === 0 ? (
+              <p className="text-center py-8">Nothing hidden.</p>
+            ) : (
+              <ul className="list-none divide-y divide-gray-200 dark:divide-gray-800">
+                {hiddenItems.map((h) => (
+                  <li key={h.id} className="py-3">
+                    <p className="text-sm break-words">{h.label}</p>
+                    <p className="text-xs mt-1">{h.kind === 'post' ? 'Community post' : 'Issue'} by {h.author.username} · {h.takedownReason}</p>
+                    <div className="flex gap-3 mt-2">
+                      <button onClick={() => moderate(h.kind, h.id, 'restore')} disabled={actioningId === h.id} className="text-xs font-semibold px-3 py-1.5 border border-gray-300 dark:border-gray-700 disabled:opacity-40">Restore</button>
+                      <button onClick={() => moderate(h.kind, h.id, 'delete')} disabled={actioningId === h.id} className="text-xs font-semibold px-3 py-1.5 bg-red-700 text-white disabled:opacity-40">Delete</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         )}

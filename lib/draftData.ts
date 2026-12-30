@@ -1,4 +1,4 @@
-import { cleanDescription, cleanTags, cleanRedTags, validateAndCleanBlocks, isSafeHttpUrl, MAX_TITLE_LENGTH, MAX_URL_LENGTH } from './validation';
+import { cleanDescription, cleanTags, cleanRedTags, validateAndCleanBlocks, isUploadedImageUrl, MAX_TITLE_LENGTH, MAX_URL_LENGTH } from './validation';
 
 export const MAX_DRAFTS = 50;
 
@@ -16,7 +16,7 @@ export function cleanDraft(body: any) {
       redTags: cleanRedTags(data.redTags),
       blocks: blocks.blocks ?? [],
       avUrl: typeof data.avUrl === 'string' ? data.avUrl.slice(0, MAX_URL_LENGTH) : '',
-      thumbnail: isSafeHttpUrl(data.thumbnail) ? data.thumbnail : null,
+      thumbnail: isUploadedImageUrl(data.thumbnail) ? data.thumbnail : null,
       issueId: typeof data.issueId === 'string' ? data.issueId.slice(0, 50) : '',
       format: data.format === 'AV' ? 'AV' : 'ARTICLE',
     },

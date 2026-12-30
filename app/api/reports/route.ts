@@ -1,3 +1,4 @@
+import { visibleCommPost, visibleIssue } from '@/lib/visibility';
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
@@ -19,12 +20,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const { articleId, commentId, reason, message } = await request.json();
-
-    if ((!articleId && !commentId) || (articleId && commentId)) {
-      return NextResponse.json({ error: 'Provide either articleId or commentId' }, { status: 400 });
+    const { articleId, commentId, commPostId, issueId, reason, message } = await request.json();
+    const ids = [articleId, commentId, commPostId, issueId].filter(Boolean);
+    if (ids.length !== 1) {
+      return NextResponse.json({ error: 'Report one thing at a time' }, { status: 400 });
     }
-    if ((articleId && typeof articleId !== 'string') || (commentId && typeof commentId !== 'string')) {
+    if (typeof ids[0] !== 'string') {
       return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
     }
     if (!VALID_REASONS.has(reason)) {
@@ -51,6 +52,26 @@ export async function POST(request: NextRequest) {
       report = await prisma.report.upsert({
         where: { reporterId_articleId: { reporterId: user.id, articleId } },
         create: { ...data, reporterId: user.id, articleId },
+        update: { ...data, status: 'new' },
+      });
+    } else if (commPostId) {
+      const post = await prisma.commPost.findFirst({ where: { AND: [{ id: commPostId }, visibleCommPost] } });
+      if (!post) {
+        return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+      }
+      report = await prisma.report.upsert({
+        where: { reporterId_commPostId: { reporterId: user.id, commPostId } },
+        create: { ...data, reporterId: user.id, commPostId },
+        update: { ...data, status: 'new' },
+      });
+    } else if (issueId) {
+      const issue = await prisma.issue.findFirst({ where: { id: issueId, ...visibleIssue } });
+      if (!issue) {
+        return NextResponse.json({ error: 'Issue not found' }, { status: 404 });
+      }
+      report = await prisma.report.upsert({
+        where: { reporterId_issueId: { reporterId: user.id, issueId } },
+        create: { ...data, reporterId: user.id, issueId },
         update: { ...data, status: 'new' },
       });
     } else {

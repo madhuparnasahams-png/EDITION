@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
-import { cleanTitle, cleanDescription, cleanTags, cleanRedTags, validateAndCleanBlocks, isSafeHttpUrl } from '@/lib/validation';
+import { cleanTitle, cleanDescription, cleanTags, cleanRedTags, validateAndCleanBlocks, isUploadedImageUrl } from '@/lib/validation';
 import { currentUser } from '@/lib/currentUser';
 import { hasValidAdminCookie, adminPasswordRequiredResponse } from '@/lib/adminAuth';
 
@@ -85,7 +85,7 @@ export async function PATCH(
     }
     if (body.featuredImage !== undefined) {
       const firstImage = (data.blocks ?? []).find((b) => b.type === 'image' && b.content.url);
-      data.featuredImage = isSafeHttpUrl(body.featuredImage) ? body.featuredImage : firstImage?.content.url ?? null;
+      data.featuredImage = isUploadedImageUrl(body.featuredImage) ? body.featuredImage : firstImage?.content.url ?? null;
     }
 
     if (body.title !== undefined) {

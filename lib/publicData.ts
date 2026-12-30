@@ -89,7 +89,7 @@ export async function getSpread(username: string): Promise<Loaded<{ creator: any
         orderBy: { publishedAt: 'desc' },
       }),
       prisma.issue.findMany({
-        where: { authorId: creator.id, publishedAt: { not: null } },
+        where: { authorId: creator.id, publishedAt: { not: null }, takenDown: false },
         orderBy: { publishedAt: 'desc' },
         include: { _count: { select: { articles: { where: visibleArticle } } } },
       }),
@@ -119,8 +119,8 @@ export async function getIssuePublic(id: string): Promise<Loaded<any>> {
         articles: { where: visibleArticle, orderBy: { publishedAt: 'asc' } },
       },
     });
-    if (!issue) return { state: 'missing' };
-    if (issue.author.hiddenByAdmin) return { state: 'restricted' };
+    // Hidden issues answer exactly like ones that never existed.
+    if (!issue || issue.takenDown || issue.author.hiddenByAdmin) return { state: 'missing' };
     const { hiddenByAdmin: _h, ...author } = issue.author;
     return {
       state: 'ok',
@@ -178,7 +178,7 @@ export async function getAnonFeed(): Promise<any[]> {
         take: FEED_PAGE_SIZE,
       }),
       prisma.issue.findMany({
-        where: { publishedAt: { not: null }, author: { hiddenByAdmin: false } },
+        where: { publishedAt: { not: null }, takenDown: false, author: { hiddenByAdmin: false } },
         include: {
           author: publicAuthorSelect,
           _count: { select: { articles: { where: visibleArticle } } },

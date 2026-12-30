@@ -22,6 +22,8 @@ export async function GET() {
             author: publicAuthorSelect,
           },
         },
+        commPost: { select: { id: true, text: true, takenDown: true, author: publicAuthorSelect } },
+        issue: { select: { id: true, title: true, takenDown: true, author: publicAuthorSelect } },
         comment: {
           select: {
             id: true,

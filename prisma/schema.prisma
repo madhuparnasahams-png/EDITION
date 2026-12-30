@@ -112,6 +112,10 @@ model Issue {
   updatedAt DateTime   @updatedAt
   publishedAt DateTime?
 
+  takenDown      Boolean @default(false) // hidden by admin
+  takedownReason String?
+  reports        Report[]
+
   @@index([authorId])
 }
 
@@ -176,11 +180,19 @@ model Report {
   commentId String?
   comment   Comment?   @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
+  commPostId String?
+  commPost   CommPost? @relation(fields: [commPostId], references: [id], onDelete: Cascade)
+
+  issueId String?
+  issue   Issue?  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
   @@unique([reporterId, articleId])
   @@unique([reporterId, commentId])
+  @@unique([reporterId, commPostId])
+  @@unique([reporterId, issueId])
   @@index([articleId])
   @@index([commentId])
 }
@@ -212,7 +224,11 @@ model CommPost {
   // Optional: quoting/reposting an existing article with commentary
   quotedArticleId String?
   quotedArticle   Article? @relation(fields: [quotedArticleId], references: [id], onDelete: SetNull)
-  quotedArticleRemoved Boolean @default(false) // quoted article was deleted: show placeholder
+  quotedArticleRemoved Boolean @default(false) // quoted article was deleted: the repost is no longer shown
+
+  takenDown      Boolean @default(false) // hidden by admin
+  takedownReason String?
+  reports        Report[]
 
   createdAt DateTime @default(now())
 
@@ -269,6 +285,8 @@ enum NoticeType {
   ACCOUNT_UNHIDDEN
   ARTICLE_HIDDEN
   ARTICLE_UNHIDDEN
+  POST_HIDDEN
+  POST_UNHIDDEN
 }
 
 // System messages from Edition shown in the Inbox
@@ -321,6 +339,9 @@ model ContactMessage {
   topic     String   @default("general") // "general", "grievance", "appeal"
   status    String   @default("new") // "new", "read" (acknowledged), "resolved"
   createdAt DateTime @default(now())
+  ipHash    String?  // scrambled sender address, wiped after an hour
+
+  @@index([ipHash, createdAt])
 }
 
 // Unpublished work. Kept in its own table so it can never appear in a feed,

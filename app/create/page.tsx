@@ -103,7 +103,7 @@ export default function CreatePicker() {
               <div key={d.id} className="flex items-center justify-between gap-3 border-b border-gray-300 dark:border-gray-700 py-3">
                 <button onClick={() => router.push(`/dashboard?draft=${d.id}`)} className="text-left p-0 flex-1">
                   <span className="block text-base">{d.title.trim() || 'Untitled'}</span>
-                  <span className="block text-xs opacity-60">{new Date(d.updatedAt).toLocaleString()}</span>
+                  <span className="block text-xs opacity-80">{new Date(d.updatedAt).toLocaleString()}</span>
                 </button>
                 <button onClick={() => deleteDraft(d.id)} className="ed-btn">Delete</button>
               </div>

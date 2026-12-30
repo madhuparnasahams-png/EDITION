@@ -22,7 +22,7 @@ export default function Breadcrumbs({ items, className = '' }: { items: Crumb[];
                   <span aria-hidden="true" className="opacity-40">/</span>
                 </>
               ) : (
-                <span aria-current="page" className="opacity-60 truncate max-w-[16rem]">{c.name}</span>
+                <span aria-current="page" className="opacity-80 truncate max-w-[16rem]">{c.name}</span>
               )}
             </li>
           ))}

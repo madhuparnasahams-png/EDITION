@@ -1,3 +1,4 @@
+import { visibleArticle } from '@/lib/visibility';
 import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
@@ -34,12 +35,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (quotedArticleId) {
-      const article = await prisma.article.findUnique({ where: { id: quotedArticleId } });
+      const article = await prisma.article.findFirst({
+        where: { id: String(quotedArticleId), ...visibleArticle },
+        select: { id: true },
+      });
       if (!article) {
         return NextResponse.json({ error: 'Quoted article not found' }, { status: 404 });
-      }
-      if (!article.publishedAt || article.takenDown || article.hidden) {
-        return NextResponse.json({ error: 'This article is not available to repost' }, { status: 403 });
       }
     }
 

@@ -17,7 +17,7 @@ export async function GET() {
     }
 
     const issues = await prisma.issue.findMany({
-      where: { authorId: user.id },
+      where: { authorId: user.id, takenDown: false },
       orderBy: { createdAt: 'desc' },
       select: { id: true, title: true, coverImage: true },
     });

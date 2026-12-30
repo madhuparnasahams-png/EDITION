@@ -1,3 +1,4 @@
+import { visibleMentionWhere } from '@/lib/mentionAccess';
 import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
@@ -12,7 +13,7 @@ export async function GET() {
 
     const [mentions, notices] = await Promise.all([
       prisma.mention.findMany({
-        where: { mentionedUserId: user.id, author: { hiddenByAdmin: false } },
+        where: await visibleMentionWhere(user.id),
         include: {
           author: publicAuthorSelect,
           article: { select: { slug: true, title: true, takenDown: true, hidden: true, author: { select: { username: true } } } },

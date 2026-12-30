@@ -15,7 +15,7 @@ export async function GET(
     });
 
     if (!user || !(await canViewAccount(user))) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Article not found' }, { status: 404 });
     }
 
     const article = await prisma.article.findUnique({
@@ -51,7 +51,7 @@ export async function GET(
       requesterIsAdmin = !!requester?.isAdmin;
     }
     if ((article.takenDown || article.hidden) && !requesterIsAuthor && !requesterIsAdmin) {
-      return NextResponse.json({ error: 'This article is no longer available' }, { status: 404 });
+      return NextResponse.json({ error: 'Article not found' }, { status: 404 });
     }
 
     // Chapter navigation: only applies when this article belongs to an Issue
@@ -97,7 +97,7 @@ export async function GET(
           prisma.cache.findUnique({ where: { userId_articleId: { userId: currentUser.id, articleId: article.id } } }),
           prisma.follow.findMany({ where: { followerId: currentUser.id }, select: { followingId: true } }),
           prisma.commPost.findMany({
-            where: { quotedArticleId: article.id },
+            where: { quotedArticleId: article.id, takenDown: false, author: { hiddenByAdmin: false } },
             select: { authorId: true, author: { select: { username: true } } },
           }),
         ]);

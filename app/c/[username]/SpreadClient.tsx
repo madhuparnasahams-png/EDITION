@@ -10,6 +10,7 @@ import CommPostContent from '@/components/CommPostContent';
 import Nav from '@/components/Nav';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import ContentActions from '@/components/ContentActions';
+import PostControls from '@/components/PostControls';
 import SlidingTabs from '@/components/SlidingTabs';
 
 interface Creator {
@@ -277,7 +278,7 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
               {creator.tagline || creator.username}
             </h1>
             {/* Username on its own line only when the tagline already fills the title. */}
-            {creator.tagline && <p className="text-xs sm:text-sm opacity-70 truncate">@{creator.username}</p>}
+            {creator.tagline && <p className="text-xs sm:text-sm opacity-80 truncate">@{creator.username}</p>}
             {creator.bio && (
               <p className="text-xs sm:text-sm leading-snug mt-1 break-words line-clamp-4">{creator.bio}</p>
             )}
@@ -441,7 +442,8 @@ function CreatorSpreadInner({ username, initial }: { username: string; initial: 
                         {new Date(post.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
                       </span>
                     </div>
-                      <CommPostContent post={post} textClassName="text-sm leading-relaxed mb-3" />
+                    <CommPostContent post={post} textClassName="text-sm leading-relaxed mb-3" />
+                    <PostControls kind="post" id={post.id} author={post.author.username} onGone={() => setCommPosts((all) => all.filter((x) => x.id !== post.id))} />
                   </div>
                 ))}
               </div>

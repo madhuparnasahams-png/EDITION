@@ -1,3 +1,4 @@
+import { mayOpenHidden } from '@/lib/restrictedAccess';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ArticleReader from './ArticleReader';
@@ -45,6 +46,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
   const result = await getPublicArticle(username, slug);
 
   if (result.state === 'missing') notFound();
+  if (result.state === 'restricted' && !(await mayOpenHidden(username))) notFound();
 
   const article = result.state === 'ok' ? result.data : null;
 

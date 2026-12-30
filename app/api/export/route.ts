@@ -1,3 +1,4 @@
+import { visibleArticle } from '@/lib/visibility';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { currentUser } from '@/lib/currentUser';
@@ -16,11 +17,11 @@ export async function GET() {
       prisma.article.findMany({ where: authored }),
       prisma.issue.findMany({ where: authored }),
       prisma.draft.findMany({ where: authored }),
-      prisma.comment.findMany({ where: authored, include: { article: link } }),
+      prisma.comment.findMany({ where: authored, include: { article: { select: { ...link.select, takenDown: true, hidden: true, authorId: true, author: { select: { username: true, hiddenByAdmin: true } } } } } }),
       prisma.commPost.findMany({ where: authored }),
-      prisma.like.findMany({ where: mine, include: { article: link } }),
-      prisma.cache.findMany({ where: mine, include: { article: link } }),
-      prisma.readingProgress.findMany({ where: mine, include: { article: link } }),
+      prisma.like.findMany({ where: { ...mine, article: visibleArticle }, include: { article: link } }),
+      prisma.cache.findMany({ where: { ...mine, article: visibleArticle }, include: { article: link } }),
+      prisma.readingProgress.findMany({ where: { ...mine, article: visibleArticle }, include: { article: link } }),
       prisma.follow.findMany({ where: { followerId: user.id }, select: { createdAt: true, following: { select: { username: true } } } }),
       prisma.follow.count({ where: { followingId: user.id } }),
       prisma.report.findMany({ where: { reporterId: user.id } }),
@@ -28,9 +29,17 @@ export async function GET() {
     ]);
 
   const { adminFailedAttempts: _a, adminLockedUntil: _b, ...profile } = user;
+  // Your comments are yours, but they don't name pieces that are now hidden.
+  const ownComments = comments.map(({ article, ...c }) => ({
+    ...c,
+    article:
+      article.authorId === user.id || (!article.takenDown && !article.hidden && !article.author.hiddenByAdmin)
+        ? { title: article.title, slug: article.slug, author: { username: article.author.username } }
+        : null,
+  }));
   const file = {
     exportedAt: new Date().toISOString(),
-    profile, articles, issues, drafts, comments, commPosts, likes, saved, readingProgress,
+    profile, articles, issues, drafts, comments: ownComments, commPosts, likes, saved, readingProgress,
     following, followerCount: followers, reports, notices,
   };
 

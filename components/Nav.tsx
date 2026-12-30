@@ -69,7 +69,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
               aria-expanded={menuOpen}
               className="bg-transparent border-none cursor-pointer p-0 text-black dark:text-white"
             >
-              {menuOpen ? <X size={22} strokeWidth={1.8} /> : <Menu size={22} strokeWidth={1.8} />}
+              {menuOpen ? <X size={26} strokeWidth={1.8} /> : <Menu size={26} strokeWidth={1.8} />}
             </button>
           </div>
 
@@ -77,7 +77,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
               only centers when both side columns happen to be equal width,
               and the right side changes width between signed-in/out) */}
           <div className="flex flex-col items-center min-w-0">
-            <Link href="/" className="text-2xl leading-7 font-bold text-black dark:text-white">
+            <Link href="/" className="text-[calc(1.5rem+1px)] leading-7 font-bold text-black dark:text-white">
               Edition
             </Link>
             <Dateline />
@@ -88,7 +88,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
           <div className="flex items-center justify-end gap-2">
             {isSignedIn && (
               <Link href="/inbox" aria-label="Inbox" className="relative p-2 inline-block">
-                <Mail size={20} strokeWidth={1.8} />
+                <Mail size={24} strokeWidth={1.8} />
                 {unread > 0 && (
                   <span className="absolute top-1 right-0 min-w-[16px] h-4 px-1 bg-red-700 text-white text-[10px] font-bold leading-4 text-center animate-pop">
                     {unread > 9 ? '9+' : unread}
@@ -97,7 +97,7 @@ export default function Nav({ tabs, activeTab, onTabChange }: NavProps) {
               </Link>
             )}
             <Link href="/discovery" aria-label="Search" className="p-2 bg-transparent border-none cursor-pointer inline-block">
-              <Search size={20} strokeWidth={1.8} />
+              <Search size={24} strokeWidth={1.8} />
             </Link>
           </div>
 

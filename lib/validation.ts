@@ -31,6 +31,20 @@ export function isSafeHttpUrl(raw: unknown): raw is string {
   }
 }
 
+// Pictures must be ones uploaded through Edition. A link to someone else's
+// server would let its owner log every reader who loads the page.
+export function isUploadedImageUrl(raw: unknown): raw is string {
+  if (!isSafeHttpUrl(raw)) return false;
+  const u = new URL(raw);
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  return (
+    u.protocol === 'https:' &&
+    u.host === 'res.cloudinary.com' &&
+    u.pathname.startsWith(cloud ? `/${cloud}/image/upload/` : '/') &&
+    u.pathname.includes('/image/upload/')
+  );
+}
+
 export function cleanTitle(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -129,7 +143,7 @@ export function validateAndCleanBlocks(raw: unknown): BlocksValidationResult {
       };
     } else if (type === 'image') {
       cleanContent = {
-        url: isSafeHttpUrl(c.url) ? c.url : '',
+        url: isUploadedImageUrl(c.url) ? c.url : '',
         alt: typeof c.alt === 'string' ? c.alt.slice(0, MAX_ALT_LENGTH) : '',
         fullBleed: !!c.fullBleed,
       };

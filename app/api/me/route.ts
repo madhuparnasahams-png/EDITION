@@ -16,7 +16,7 @@ export async function GET() {
 
     const user = await prisma.user.findUnique({
       where: { clerkId: userId },
-      select: { id: true, username: true, avatar: true },
+      select: { id: true, username: true, avatar: true, isAdmin: true },
     });
 
     if (!user) {

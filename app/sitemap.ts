@@ -31,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         take: 10000,
       }),
       prisma.issue.findMany({
-        where: { publishedAt: { not: null }, author: { hiddenByAdmin: false }, articles: { some: visibleArticle } },
+        where: { publishedAt: { not: null }, takenDown: false, author: { hiddenByAdmin: false }, articles: { some: visibleArticle } },
         select: { id: true, updatedAt: true, author: { select: { username: true } } },
         take: 10000,
       }),

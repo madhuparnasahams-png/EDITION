@@ -15,7 +15,7 @@ export async function GET(
     }
 
     const issues = await prisma.issue.findMany({
-      where: { authorId: creator.id, publishedAt: { not: null } },
+      where: { authorId: creator.id, publishedAt: { not: null }, takenDown: false },
       orderBy: { publishedAt: 'desc' },
       include: {
         _count: { select: { articles: { where: { publishedAt: { not: null }, takenDown: false, hidden: false } } } },

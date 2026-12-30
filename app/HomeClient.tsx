@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { FEED_PAGE_SIZE } from "@/lib/feed";
 import { useUser } from "@clerk/nextjs";
+import PostControls from '@/components/PostControls';
 import CommPostContent from '@/components/CommPostContent';
 import Nav from "@/components/Nav";
 import ContentActions from "@/components/ContentActions";
@@ -301,6 +302,9 @@ export default function Newsstand({
                         </span>
                       </div>
                       <CommPostContent post={post} textClassName="text-sm leading-relaxed" />
+                      <div className="mt-3">
+                        <PostControls kind="post" id={post.id} author={post.author.username} onGone={() => setMixedFeed((all: any[]) => all.filter((x) => !(x.kind === 'comm' && x.data.id === post.id)))} />
+                      </div>
                     </div>
                   );
                 }
@@ -333,7 +337,7 @@ export default function Newsstand({
                             {article.title}
                           </Link>
                         </h2>
-                        <span className="text-sm text-black/60 dark:text-white/60">
+                        <span className="text-sm text-black/80 dark:text-white/80">
                           {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
                         </span>
                       </div>
@@ -430,7 +434,7 @@ export default function Newsstand({
                           {article.title}
                         </Link>
                       </h2>
-                      <span className="text-sm text-black/60 dark:text-white/60">
+                      <span className="text-sm text-black/80 dark:text-white/80">
                         {new Date(article.publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })}
                       </span>
                     </div>

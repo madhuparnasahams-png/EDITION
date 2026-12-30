@@ -66,7 +66,7 @@ export default function InboxPage() {
                     <p className="text-sm">{item.message}</p>
                   </>
                 )}
-                <p className="text-xs opacity-50 mt-2">{new Date(item.createdAt).toLocaleString()}</p>
+                <p className="text-xs opacity-70 mt-2">{new Date(item.createdAt).toLocaleString()}</p>
               </li>
             ))}
           </ul>

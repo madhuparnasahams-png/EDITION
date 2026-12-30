@@ -1,13 +1,13 @@
 import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
-import { isSafeHttpUrl, cleanTitle, cleanDescription, MAX_URL_LENGTH } from '@/lib/validation';
+import { isUploadedImageUrl, cleanTitle, cleanDescription, MAX_URL_LENGTH } from '@/lib/validation';
 
 // GET /api/issues - global feed of all published issues across creators
 export async function GET() {
   try {
     const issues = await prisma.issue.findMany({
-      where: { publishedAt: { not: null }, author: { hiddenByAdmin: false } },
+      where: { publishedAt: { not: null }, takenDown: false, author: { hiddenByAdmin: false } },
       orderBy: { publishedAt: 'desc' },
       include: {
         author: publicAuthorSelect,
@@ -42,6 +42,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
+    if (user.hiddenByAdmin) {
+      return NextResponse.json({ error: 'Your account is under review' }, { status: 403 });
+    }
+
     const { title, description, coverImage } = await request.json();
     const cleanedTitle = cleanTitle(title);
     if (!cleanedTitle) {
@@ -52,7 +56,7 @@ export async function POST(request: NextRequest) {
       data: {
         title: cleanedTitle,
         description: cleanDescription(description),
-        coverImage: isSafeHttpUrl(coverImage) ? coverImage : null,
+        coverImage: isUploadedImageUrl(coverImage) ? coverImage : null,
         authorId: user.id,
         publishedAt: new Date(),
       },

@@ -41,8 +41,12 @@ const SECTIONS: LegalSection[] = [
   {
     heading: 'Reports and moderation',
     body: [
-      'Anyone can report an article, a comment or an account. The Edition team reviews reports by hand and may hide content, take it down, or hide an account.',
-      'When we hide an account or a piece of content, we tell the owner through their Inbox on Edition. We do not send email notices. Hidden content shows as "Taken down by Edition".',
+      'Signed-in readers can report articles, issues, community posts and comments. Concerns about an account can be sent through the Contact page. The Edition team reviews reports by hand.',
+      'We may hide or permanently remove any content on Edition, including articles, issues, community posts, comments, images and profile details, and we may hide or end an account, when we believe it breaks these terms or the law, or puts people at risk.',
+      'You can delete your own articles, issues, community posts and comments, except while they are under review. Deleting an issue leaves its pieces published.',
+      'While an account is under review it cannot post, upload or edit.',
+      'When content is hidden or removed by us or by its author, reposts of it stop being shown and links to it stop working.',
+      'When we hide an account or a piece of content, we tell the owner through their Inbox on Edition. We do not send email notices. To appeal, use the Contact page.',
       'We may act without warning where the risk is serious. Our decisions are made in good faith and are not guaranteed to be perfect.',
     ],
   },
@@ -89,7 +93,7 @@ export default function TermsOfService() {
   return (
     <LegalDoc
       title="Terms of Service"
-      updated="19 October 2026"
+      updated="30 December 2026"
       intro="These terms are the agreement between you and Edition. By creating an account or using Edition you accept them."
       sections={SECTIONS}
     />

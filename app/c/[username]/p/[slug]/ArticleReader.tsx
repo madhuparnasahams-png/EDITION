@@ -642,7 +642,7 @@ export default function ArticleReader({
                 <div key={c.id} className="animate-slide-up">
                   <div className="flex items-center gap-2 text-xs mb-1">
                     <Link href={`/c/${c.author.username}`} className="font-bold hover:underline">{c.author.username}</Link>
-                    <span className="opacity-60">{new Date(c.createdAt).toLocaleDateString()}</span>
+                    <span className="opacity-80">{new Date(c.createdAt).toLocaleDateString()}</span>
                     <span className="ml-auto flex items-center gap-3">
                       {(viewerId === c.author.id || article.isAuthor || article.isAdmin) && (
                         <button

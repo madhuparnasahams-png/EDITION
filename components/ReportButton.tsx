@@ -15,12 +15,14 @@ const REPORT_REASONS: { value: string; label: string }[] = [
 interface ReportButtonProps {
   articleId?: string;
   commentId?: string;
+  commPostId?: string;
+  issueId?: string;
   boxClassName?: string; // size of the red box
   menuPosition?: 'above' | 'below';
 }
 
 // The red box. Used for both articles and comments so they look identical.
-export default function ReportButton({ articleId, commentId, boxClassName = 'w-3.5 h-3.5', menuPosition = 'above' }: ReportButtonProps) {
+export default function ReportButton({ articleId, commentId, commPostId, issueId, boxClassName = 'w-3.5 h-3.5', menuPosition = 'above' }: ReportButtonProps) {
   const { isSignedIn } = useUser();
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(false);
@@ -46,7 +48,7 @@ export default function ReportButton({ articleId, commentId, boxClassName = 'w-3
       const res = await fetch('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ articleId, commentId, reason }),
+        body: JSON.stringify({ articleId, commentId, commPostId, issueId, reason }),
       });
       if (!res.ok) throw new Error('report failed');
       setReported(true);

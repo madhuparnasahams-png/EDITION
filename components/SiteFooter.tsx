@@ -22,7 +22,7 @@ export default function SiteFooter() {
           </Link>
         ))}
       </nav>
-      <p className="text-center opacity-60 mt-4">&copy; {new Date().getFullYear()} Edition</p>
+      <p className="text-center opacity-80 mt-4">&copy; {new Date().getFullYear()} Edition</p>
     </footer>
   );
 }

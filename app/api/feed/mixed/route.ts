@@ -1,3 +1,4 @@
+import { visibleCommPost } from '@/lib/visibility';
 import { FEED_PAGE_SIZE } from '@/lib/feed';
 import { auth } from '@clerk/nextjs/server';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
         take: FEED_PAGE_SIZE,
       }),
       prisma.issue.findMany({
-        where: { publishedAt: { not: null, ...older }, author: { hiddenByAdmin: false } },
+        where: { publishedAt: { not: null, ...older }, takenDown: false, author: { hiddenByAdmin: false } },
         include: {
           author: publicAuthorSelect,
           _count: { select: { articles: { where: { publishedAt: { not: null }, takenDown: false, hidden: false } } } },
@@ -49,12 +50,7 @@ export async function GET(request: Request) {
       }),
       followingIds.length > 0
         ? prisma.commPost.findMany({
-            where: {
-              authorId: { in: followingIds },
-              createdAt: older,
-              author: { hiddenByAdmin: false },
-              OR: [{ quotedArticleId: null }, { quotedArticle: { takenDown: false, hidden: false } }, { quotedArticleRemoved: true }],
-            },
+            where: { AND: [visibleCommPost, { authorId: { in: followingIds }, createdAt: older }] },
             include: {
               author: publicAuthorSelect,
               quotedArticle: {

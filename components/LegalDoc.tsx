@@ -11,7 +11,7 @@ export default function LegalDoc({ title, updated, intro, sections }: { title: s
       <Nav />
       <main className="px-4 py-10 max-w-2xl mx-auto">
         <h1 className="text-4xl mb-2">{title}</h1>
-        <p className="text-xs opacity-60 mb-8">Last updated {updated}</p>
+        <p className="text-xs opacity-80 mb-8">Last updated {updated}</p>
         <p className="leading-relaxed mb-8">{intro}</p>
         {sections.map((s, i) => (
           <section key={s.heading} className="mb-8">

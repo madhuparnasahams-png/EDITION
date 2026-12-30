@@ -1,3 +1,4 @@
+import { visibleCommPost } from '@/lib/visibility';
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { canViewAccount } from '@/lib/heldAccount';
 import { NextResponse } from 'next/server';
@@ -15,7 +16,7 @@ export async function GET(
     }
 
     const posts = await prisma.commPost.findMany({
-      where: { authorId: creator.id },
+      where: { AND: [{ authorId: creator.id }, visibleCommPost] },
       orderBy: { createdAt: 'desc' },
       include: {
         author: publicAuthorSelect,

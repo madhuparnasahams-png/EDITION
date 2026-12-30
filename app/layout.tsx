@@ -33,7 +33,9 @@ export const viewport = {
 };
 
 // Runs before the page is drawn, so dark-mode readers never see a light flash.
-const themeScript = `try{var t=localStorage.getItem('edition-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('edition-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`
+// Ask for the right paper picture straight away, before the styles have loaded.
++ `try{var d=document.documentElement.classList.contains('dark'),w=matchMedia('(orientation: landscape)').matches,l=document.createElement('link');l.rel='preload';l.as='image';l.fetchPriority='high';l.href='/bg/paper-'+(d?'dark':'light')+'-'+(w?'wide':'tall')+'-v2.webp';document.head.appendChild(l)}catch(e){}`;
 
 export default function RootLayout({
   children,

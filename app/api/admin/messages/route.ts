@@ -13,7 +13,7 @@ export async function GET() {
       prisma.contactMessage.findMany({ where: { status: { not: 'resolved' } }, orderBy: { createdAt: 'desc' }, take: 500 }),
       prisma.contactMessage.findMany({ where: { status: 'resolved' }, orderBy: { createdAt: 'desc' }, take: 100 }),
     ]);
-    return NextResponse.json([...open, ...resolved]);
+    return NextResponse.json([...open, ...resolved].map(({ ipHash: _ip, ...m }) => m));
   } catch (error) {
     console.error('Error fetching admin messages:', error);
     return NextResponse.json({ error: 'Failed to fetch messages' }, { status: 500 });

@@ -81,7 +81,7 @@ export default function CreatorSuggestionCards({ creators }: { creators: Suggest
                   {creator.avatar && <img src={creator.avatar} alt={creator.username} className="w-full h-full object-cover" />}
                 </div>
                 <div className="text-sm font-bold leading-tight truncate">{creator.tagline || creator.username}</div>
-                <div className="text-xs opacity-70 truncate">@{creator.username}</div>
+                <div className="text-xs opacity-80 truncate">@{creator.username}</div>
               </Link>
               <button
                 onClick={() => follow(creator.id)}

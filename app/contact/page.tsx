@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Nav from '@/components/Nav';
 
 export default function Contact() {
-  const [form, setForm] = useState({ topic: 'general', name: '', email: '', message: '' });
+  const [form, setForm] = useState({ topic: 'general', name: '', email: '', message: '', website: '' });
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -22,7 +22,7 @@ export default function Contact() {
         throw new Error(err?.error || 'Failed to send');
       }
       setStatus('sent');
-      setForm({ topic: 'general', name: '', email: '', message: '' });
+      setForm({ topic: 'general', name: '', email: '', message: '', website: '' });
     } catch (error) {
       console.error('Contact form error:', error);
       setErrorMessage(error instanceof Error ? error.message : 'Something went wrong. Try again.');
@@ -66,6 +66,19 @@ export default function Contact() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {/* Trap for bots: off screen, skipped by keyboards and screen readers. */}
+            <div aria-hidden="true" className="absolute -left-[9999px]">
+              <label htmlFor="website">Leave this empty</label>
+              <input
+                id="website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={form.website}
+                onChange={(e) => setForm({ ...form, website: e.target.value })}
+              />
+            </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" htmlFor="topic">
                 What is this about?

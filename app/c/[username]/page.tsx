@@ -1,3 +1,4 @@
+import { mayOpenHidden } from '@/lib/restrictedAccess';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SpreadClient from './SpreadClient';
@@ -44,6 +45,7 @@ export default async function CreatorPage({ params }: { params: Params }) {
   const result = await getSpread(username);
 
   if (result.state === 'missing') notFound();
+  if (result.state === 'restricted' && !(await mayOpenHidden(username))) notFound();
 
   const initial = result.state === 'ok' ? result.data : null;
 

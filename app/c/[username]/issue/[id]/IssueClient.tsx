@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Nav from '@/components/Nav';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import ContentActions from '@/components/ContentActions';
+import PostControls from '@/components/PostControls';
 
 interface IssueArticle {
   id: string;
@@ -83,6 +84,9 @@ export default function IssueClient({ id, initialIssue }: { id: string; initialI
           <Link href={`/c/${issue.author.username}`} className="text-sm text-black dark:text-white hover:opacity-60">
             {issue.author.username}
           </Link>
+          <div className="flex justify-center mt-3">
+            <PostControls kind="issue" id={issue.id} author={issue.author.username} onGone={() => { window.location.href = `/c/${issue.author.username}`; }} />
+          </div>
         </div>
 
         {/* Single-column vertical scroll of curated pieces, same magazine card style as elsewhere */}

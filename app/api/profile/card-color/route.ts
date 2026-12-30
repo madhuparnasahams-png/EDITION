@@ -14,6 +14,11 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const owner = await prisma.user.findUnique({ where: { clerkId: userId }, select: { hiddenByAdmin: true } });
+    if (owner?.hiddenByAdmin) {
+      return NextResponse.json({ error: 'Your account is under review' }, { status: 403 });
+    }
+
     const { cardColor } = await request.json();
     if (!cardColor || !HEX_COLOR_PATTERN.test(cardColor)) {
       return NextResponse.json({ error: 'cardColor must be a hex color like #3A3A3A' }, { status: 400 });

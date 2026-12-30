@@ -1,7 +1,7 @@
 import { prisma, publicAuthorSelect } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminWithPassword } from '@/lib/adminGuard';
-import { isSafeHttpUrl, cleanTitle } from '@/lib/validation';
+import { isSafeHttpUrl, isUploadedImageUrl, cleanTitle } from '@/lib/validation';
 
 const MAX_ITEMS = 12;
 
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.type === 'IMAGE') {
-      if (!isSafeHttpUrl(body.imageUrl)) return NextResponse.json({ error: 'A valid image URL is required' }, { status: 400 });
+      if (!isUploadedImageUrl(body.imageUrl)) return NextResponse.json({ error: 'A valid image URL is required' }, { status: 400 });
       if (body.linkUrl && !isSafeHttpUrl(body.linkUrl) && !(typeof body.linkUrl === 'string' && /^\/(?!\/)/.test(body.linkUrl))) {
         return NextResponse.json({ error: 'Link must be an http(s) URL or a path on Edition' }, { status: 400 });
       }

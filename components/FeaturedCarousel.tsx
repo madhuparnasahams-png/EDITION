@@ -90,7 +90,7 @@ export default function FeaturedCarousel({ items }: { items: FeaturedItemData[] 
                   {isArticle && item.article!.description && (
                     <p className="text-sm mt-1 line-clamp-2 lg:line-clamp-1">{item.article!.description}</p>
                   )}
-                  {isArticle && <p className="text-xs uppercase tracking-widest mt-2 opacity-70">By {item.article!.author.username}</p>}
+                  {isArticle && <p className="text-xs uppercase tracking-widest mt-2 opacity-80">By {item.article!.author.username}</p>}
                 </div>
               )}
             </>

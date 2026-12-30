@@ -39,6 +39,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const uploader = await prisma.user.findUnique({ where: { clerkId: userId }, select: { hiddenByAdmin: true } });
+    if (uploader?.hiddenByAdmin) {
+      return NextResponse.json({ error: 'Your account is under review' }, { status: 403 });
+    }
+
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     const requestedFolder = (formData.get('folder') as string) || 'articles';
